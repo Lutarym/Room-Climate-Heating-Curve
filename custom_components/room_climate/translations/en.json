@@ -1,0 +1,90 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Room Climate & Heating Curve",
+        "description": "The integration will be set up. Configure house, rooms and heat pump afterwards in the room climate card (card menu, Settings)."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Already configured."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "status": {
+        "name": "Status",
+        "state": {
+          "setup": "Setup missing",
+          "collecting": "Collecting data",
+          "ready": "Recommendation ready",
+          "test_running": "Test running",
+          "ok": "Curve fits"
+        }
+      },
+      "recommended_flow_cold": {
+        "name": "Recommended flow at cold (TOP29)"
+      },
+      "recommended_flow_warm": {
+        "name": "Recommended flow at warm (TOP30)"
+      },
+      "next_step_flow_cold": {
+        "name": "Next step flow cold"
+      },
+      "next_step_flow_warm": {
+        "name": "Next step flow warm"
+      },
+      "heating_limit_suggestion": {
+        "name": "Suggested heating limit (TOP77)"
+      },
+      "critical_room": {
+        "name": "Critical room"
+      },
+      "comfort": {
+        "name": "Comfort current curve"
+      },
+      "flow_at_zero": {
+        "name": "Flow at 0 °C"
+      },
+      "confidence": {
+        "name": "Confidence",
+        "state": {
+          "none": "none",
+          "low": "low",
+          "medium": "medium",
+          "high": "high"
+        }
+      },
+      "heat_load": {
+        "name": "Heat load"
+      },
+      "heat_loss_coefficient": {
+        "name": "Heat loss per kelvin"
+      },
+      "specific_heat_load": {
+        "name": "Specific heat load"
+      },
+      "room_state": {
+        "name": "State",
+        "state": {
+          "ok": "ok",
+          "too_cold": "too cold",
+          "too_warm": "too warm",
+          "critical": "critical room",
+          "unknown": "unknown"
+        }
+      },
+      "room_comfort": {
+        "name": "Comfort 7 days"
+      },
+      "flow_needed": {
+        "name": "Required flow at −10 °C"
+      }
+    },
+    "switch": {
+      "in_calculation": {
+        "name": "In calculation"
+      }
+    }
+  }
+}

@@ -1,0 +1,90 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Raumklima & Heizkurve",
+        "description": "Die Integration wird eingerichtet. Haus, Räume und Wärmepumpe stellst du danach in der Raumklima-Karte ein (Zahnrad im Menü der Karte)."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Die Integration ist bereits eingerichtet."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "status": {
+        "name": "Status",
+        "state": {
+          "setup": "Einrichtung fehlt",
+          "collecting": "Sammelt Daten",
+          "ready": "Empfehlung bereit",
+          "test_running": "Test läuft",
+          "ok": "Kurve passt"
+        }
+      },
+      "recommended_flow_cold": {
+        "name": "Empfohlener Vorlauf bei kalt (TOP29)"
+      },
+      "recommended_flow_warm": {
+        "name": "Empfohlener Vorlauf bei warm (TOP30)"
+      },
+      "next_step_flow_cold": {
+        "name": "Nächster Schritt Vorlauf kalt"
+      },
+      "next_step_flow_warm": {
+        "name": "Nächster Schritt Vorlauf warm"
+      },
+      "heating_limit_suggestion": {
+        "name": "Vorschlag Heizgrenze (TOP77)"
+      },
+      "critical_room": {
+        "name": "Kritischer Raum"
+      },
+      "comfort": {
+        "name": "Komfort aktuelle Kurve"
+      },
+      "flow_at_zero": {
+        "name": "Vorlauf bei 0 °C"
+      },
+      "confidence": {
+        "name": "Sicherheit der Empfehlung",
+        "state": {
+          "none": "keine",
+          "low": "gering",
+          "medium": "mittel",
+          "high": "hoch"
+        }
+      },
+      "heat_load": {
+        "name": "Heizlast"
+      },
+      "heat_loss_coefficient": {
+        "name": "Wärmeverlust je Kelvin"
+      },
+      "specific_heat_load": {
+        "name": "Spezifische Heizlast"
+      },
+      "room_state": {
+        "name": "Zustand",
+        "state": {
+          "ok": "passt",
+          "too_cold": "zu kalt",
+          "too_warm": "zu warm",
+          "critical": "kritischer Raum",
+          "unknown": "unbekannt"
+        }
+      },
+      "room_comfort": {
+        "name": "Komfort 7 Tage"
+      },
+      "flow_needed": {
+        "name": "Benötigter Vorlauf bei −10 °C"
+      }
+    },
+    "switch": {
+      "in_calculation": {
+        "name": "In Berechnung"
+      }
+    }
+  }
+}

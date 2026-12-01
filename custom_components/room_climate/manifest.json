@@ -1,0 +1,15 @@
+{
+  "domain": "room_climate",
+  "name": "Room Climate & Heating Curve",
+  "after_dependencies": ["heishamon_lutarym"],
+  "codeowners": [],
+  "config_flow": true,
+  "dependencies": ["recorder", "http", "frontend", "websocket_api"],
+  "documentation": "https://github.com/YOUR_GITHUB_USER/room-climate",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/YOUR_GITHUB_USER/room-climate/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "0.2.0"
+}
