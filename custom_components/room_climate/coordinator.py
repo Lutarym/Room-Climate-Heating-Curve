@@ -82,7 +82,7 @@ class RoomClimateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     async def async_save_model(self, raw: dict[str, Any]) -> dict[str, Any]:
         old_rooms = set(self.model["rooms"])
-        self.model = normalize_model(raw)
+        self.model = normalize_model(raw, self.model)
         self.model_revision += 1
         await self._model_store.async_save(self.model)
         async_dispatcher_send(self.hass, SIGNAL_UPDATED, "model")
@@ -121,7 +121,7 @@ class RoomClimateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         model = self.model
         now = dt_util.utcnow()
         end = now.replace(minute=0, second=0, microsecond=0)
-        sig = entity_signature(model)
+        sig = "v2:" + str(entity_signature(model))
         if self.cache.get("signature") != sig:
             self.cache = {"signature": sig, "hours": {}, "vent": {}}
         hours: dict[str, Any] = self.cache["hours"]
@@ -144,7 +144,7 @@ class RoomClimateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         vent = ventilation(model, states, states_start.timestamp(), end.timestamp())
         new = await self.hass.async_add_executor_job(build_hours, model, starts, stats, states, tz, vent)
         for h in new:
-            if h.rooms or h.flow is not None:
+            if h.flow is not None or any(x.temp is not None for x in h.rooms.values()):
                 hours[str(int(h.ts))] = hour_to_dict(h)
         # keep the detected events for the card
         for rid, events in vent.items():

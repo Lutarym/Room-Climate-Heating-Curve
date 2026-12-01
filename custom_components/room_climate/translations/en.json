@@ -79,6 +79,9 @@
       },
       "flow_needed": {
         "name": "Required flow at −10 °C"
+      },
+      "message": {
+        "name": "Next step"
       }
     },
     "switch": {

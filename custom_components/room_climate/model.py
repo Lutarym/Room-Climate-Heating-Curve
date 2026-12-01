@@ -125,6 +125,9 @@ def default_profile(name: str, card_type: str) -> dict[str, Any]:
         "height_m": None,
         "consultant_w": None,
         "vent_sensitivity": 1.0,
+        "temp_entity": None,
+        "hum_entity": None,
+        "contacts": None,
     }
 
 
@@ -144,7 +147,8 @@ def normalize_profile(p: Any, name: str, card_type: str) -> dict[str, Any]:
     out["group"] = str(p.get("group") or "")[:40]
     out["surface"] = p.get("surface") if p.get("surface") in SURFACES else base["surface"]
     out["control"] = p.get("control") if p.get("control") in CONTROLS else base["control"]
-    for key in ("thermostat", "valve", "fan", "extra_heat"):
+    out["contacts"] = _ents(p["contacts"]) if isinstance(p.get("contacts"), list) else None
+    for key in ("thermostat", "valve", "fan", "extra_heat", "temp_entity", "hum_entity"):
         out[key] = _ent(p.get(key))
     out["rtl_setting"] = str(p.get("rtl_setting") or "")[:20]
     out["target"] = _num(p.get("target"), out["target"], 5, 30)
@@ -198,9 +202,18 @@ def normalize_plant(p: Any) -> dict[str, Any]:
     }
 
 
-def normalize_model(raw: Any) -> dict[str, Any]:
-    """Validate a model coming from the card or the store; assign room ids."""
+def normalize_model(raw: Any, previous: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Validate a model coming from the card or the store; assign room ids.
+
+    Rooms without an id (floor plan taken over from the Lovelace card) keep the
+    id of the previous room with the same name on the same floor.
+    """
     m = raw if isinstance(raw, dict) else {}
+    known: dict[tuple[int, str], str] = {}
+    if previous:
+        for fi, room in iter_card_rooms(previous.get("card") or {}):
+            if isinstance(room.get("id"), str):
+                known.setdefault((fi, (room.get("name") or "").strip().lower()), room["id"])
     card = copy.deepcopy(m.get("card")) if isinstance(m.get("card"), dict) else {"floors": []}
     card.pop("type", None)
     if not isinstance(card.get("floors"), list):
@@ -208,14 +221,16 @@ def normalize_model(raw: Any) -> dict[str, Any]:
     used: set[str] = set()
     profiles_in = m.get("rooms") if isinstance(m.get("rooms"), dict) else {}
     profiles: dict[str, Any] = {}
-    for _, room in iter_card_rooms(card):
+    for fi, room in iter_card_rooms(card):
         rid = room.get("id")
+        if not rid:
+            rid = known.get((fi, (room.get("name") or "").strip().lower()))
         if not (isinstance(rid, str) and re.fullmatch(r"[a-z0-9_]+", rid)) or rid in used:
             base = slug(room.get("name") or room.get("type") or "raum")
             rid, k = base, 2
             while rid in used:
                 rid, k = f"{base}_{k}", k + 1
-            room["id"] = rid
+        room["id"] = rid
         used.add(rid)
         profiles[rid] = normalize_profile(profiles_in.get(rid), room.get("name") or "", room.get("type") or "room")
 
@@ -263,10 +278,11 @@ def room_list(model: dict[str, Any]) -> list[dict[str, Any]]:
                 "floor": fi,
                 "floor_height": _num(floor.get("height"), 2.6),
                 "area_m2": round((_num(room.get("w"), 3) or 3) * (_num(room.get("d"), 3) or 3), 2),
-                "temp_entity": _ent(room.get("temp_entity")),
-                "hum_entity": _ent(room.get("hum_entity")),
-                "contacts": _ents(room.get("contacts")),
                 **prof,
+                # sensors set in the card settings win over the floor plan
+                "temp_entity": prof.get("temp_entity") or _ent(room.get("temp_entity")),
+                "hum_entity": prof.get("hum_entity") or _ent(room.get("hum_entity")),
+                "contacts": prof["contacts"] if prof.get("contacts") is not None else _ents(room.get("contacts")),
             }
         )
     return out

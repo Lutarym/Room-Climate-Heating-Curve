@@ -6985,7 +6985,7 @@ class House3DCardEditor extends HTMLElement {
  * ================================================================== */
 
 const RC_DOMAIN = 'room_climate';
-const RC_VERSION = '0.2.0';
+const RC_VERSION = '0.2.1';
 
 const RC_USES = [
   ['living', 'Wohnzimmer'], ['kitchen', 'Küche'], ['bedroom', 'Schlafzimmer'], ['kids', 'Kinderzimmer'],
@@ -7073,8 +7073,26 @@ room-climate-card .rc-legend { display: flex; gap: 14px; flex-wrap: wrap; font-s
 room-climate-card .rc-legend i { display: inline-block; width: 14px; height: 3px; vertical-align: middle; margin-right: 4px; }
 room-climate-card .rc-sug { display: flex; gap: 8px; align-items: center; font-size: 13px; padding: 4px 0; border-bottom: 1px solid var(--divider-color, #333); }
 room-climate-card .rc-sug span { flex: 1; }
+room-climate-card .rc-note { position: absolute; left: 10px; top: 52px; z-index: 3; max-width: min(380px, calc(100% - 20px)); background: rgba(20,24,32,.88); color: #e6e6e6; border: 1px solid #2f3542; border-radius: 10px; padding: 10px 12px; font-size: 13px; line-height: 1.45; }
+room-climate-card .rc-note b { display: block; margin-bottom: 4px; }
+room-climate-card .rc-note button { margin-top: 8px; }
 room-climate-card .rc-dstatus { font-size: 12px; line-height: 1.45; margin-bottom: 6px; }
 `;
+
+// Angaben, die nur Lovelace betreffen und nicht zum Haus gehören
+const RC_LOVELACE_KEYS = ['type', 'grid_options', 'view_layout', 'layout_options', 'visibility', 'card_mod'];
+
+// Haus und Grundriss aus einer Kartenkonfiguration, ohne Lovelace-Angaben und Raum-IDs
+function rcGeometry(cfg) {
+  const c = JSON.parse(JSON.stringify(cfg || {}));
+  RC_LOVELACE_KEYS.forEach((k) => delete c[k]);
+  (c.floors || []).forEach((f) => (f.rooms || []).forEach((r) => delete r.id));
+  return c;
+}
+
+function rcSig(cfg) {
+  return stableStringify(rcGeometry(cfg));
+}
 
 function rcClone(v) {
   return JSON.parse(JSON.stringify(v === undefined ? null : v));
@@ -7162,24 +7180,48 @@ class RcDiscovery {
     return aid && this.areas[aid] ? this.areas[aid].name : '';
   }
 
+  // eigene Entitäten dieser Integration nie vorschlagen
+  own(id) {
+    const e = this.entities[id];
+    return (e && e.platform === 'room_climate') || /(^|\.)room_climate_/.test(id);
+  }
+
   ids(pred) {
     return Object.keys(this.states).filter((id) => {
+      if (this.own(id)) return false;
       try { return pred(id, this.states[id]); } catch (e) { return false; }
     }).sort();
   }
 
+  // Geräteklasse aus dem Zustand, sonst aus dem Entitätsregister
+  dclass(id) {
+    const e = this.entities[id] || {};
+    return this.attr(id, 'device_class') || e.device_class || e.original_device_class || '';
+  }
+
+  isNumeric(id) {
+    const st = this.states[id];
+    return !!st && (st.state === 'unavailable' || st.state === 'unknown' || isFinite(parseFloat(st.state)));
+  }
+
   isTemp(id) {
-    const dc = this.attr(id, 'device_class');
-    const u = this.attr(id, 'unit_of_measurement');
-    return (id.startsWith('sensor.') && (dc === 'temperature' || u === '°C')) || id.startsWith('climate.');
+    if (id.startsWith('climate.')) return this.attr(id, 'current_temperature') !== undefined;
+    if (!/^(sensor|number|input_number)\./.test(id)) return false;
+    const u = String(this.attr(id, 'unit_of_measurement') || '');
+    return this.dclass(id) === 'temperature' || u === '°C' || u === '°F' || u === 'C' ||
+      (/temp/.test(id) && this.isNumeric(id) && u !== '%');
   }
 
   isHum(id) {
-    return id.startsWith('sensor.') && this.attr(id, 'device_class') === 'humidity';
+    if (id.startsWith('climate.')) return this.attr(id, 'current_humidity') !== undefined;
+    if (!/^(sensor|number|input_number)\./.test(id)) return false;
+    const u = String(this.attr(id, 'unit_of_measurement') || '');
+    return this.dclass(id) === 'humidity' || (u === '%' && /humid|feucht|_hum|luftf/.test(id + ' ' + rcNorm(this.name(id))));
   }
 
   isContact(id) {
-    return id.startsWith('binary_sensor.') && ['window', 'door', 'opening', 'garage_door'].indexOf(this.attr(id, 'device_class')) >= 0;
+    return id.startsWith('binary_sensor.') && (['window', 'door', 'opening', 'garage_door'].indexOf(this.dclass(id)) >= 0 ||
+      /fenster|window|tuer|tur|door|kontakt|contact/.test(id));
   }
 
   isPower(id) {
@@ -7188,11 +7230,11 @@ class RcDiscovery {
 
   lists() {
     return {
-      temp: this.ids((id) => this.isTemp(id)),
+      temp: this.ids((id) => this.isTemp(id) && !/_top\d+$/.test(id)),
       hum: this.ids((id) => this.isHum(id)),
       contact: this.ids((id) => this.isContact(id)),
       climate: this.ids((id) => id.startsWith('climate.')),
-      valve: this.ids((id) => (id.startsWith('sensor.') || id.startsWith('number.')) && /valve|ventil|position/.test(id)),
+      valve: this.ids((id) => (id.startsWith('sensor.') || id.startsWith('number.')) && /valve|ventil|position/.test(id + ' ' + rcNorm(this.name(id)))),
       power: this.ids((id) => this.isPower(id)),
       active: this.ids((id) => /^(switch|binary_sensor|input_boolean|climate|fan|sensor)\./.test(id)),
       fan: this.ids((id) => /^(fan|switch|input_boolean)\./.test(id))
@@ -7212,14 +7254,33 @@ class RcDiscovery {
   }
 
   // Raumname passt zu Bereich oder Name der Entität
+  // 3 = Bereich heißt wie der Raum, 2 = Bereich ähnlich, 1 = Name enthält den Raum
   matches(room, id) {
     const rn = rcNorm(room.name);
     if (!rn) return 0;
     const an = rcNorm(this.areaName(id));
     if (an && an === rn) return 3;
-    const nm = rcNorm(this.name(id)) + ' ' + rcNorm(id);
     if (an && (an.indexOf(rn) >= 0 || rn.indexOf(an) >= 0)) return 2;
-    return nm.indexOf(rn) >= 0 ? 1 : 0;
+    const nm = ' ' + rcNorm(this.name(id)) + ' ' + rcNorm(id.split('.')[1]).replace(/ /g, ' ') + ' ';
+    const flat = nm.replace(/ /g, '');
+    if (flat.indexOf(rn.replace(/ /g, '')) >= 0) return 1.5;
+    // jedes Wort des Raumnamens (ab 3 Zeichen) kommt vor
+    const words = rn.split(' ').filter((w) => w.length >= 3);
+    return words.length && words.every((w) => flat.indexOf(w) >= 0) ? 1 : 0;
+  }
+
+  label(id) {
+    const st = this.states[id];
+    const area = this.areaName(id);
+    let v = '';
+    if (st) {
+      const u = this.attr(id, 'unit_of_measurement');
+      if (id.startsWith('climate.')) {
+        const h = this.attr(id, 'current_humidity');
+        v = this.attr(id, 'current_temperature') + ' °C' + (h !== undefined && h !== null ? ' · ' + h + ' %' : '');
+      } else v = st.state + (u ? ' ' + u : '');
+    }
+    return this.name(id) + (area ? ' · ' + area : '') + (v ? ' · ' + v : '');
   }
 
   best(room, list, used) {
@@ -7234,7 +7295,11 @@ class RcDiscovery {
 
   valveFor(climateId) {
     const e = this.entities[climateId];
-    if (!e || !e.device_id) return null;
+    if (!e || !e.device_id) {
+      // ohne Geräteregister: Ventil-Sensor mit gleichem Namen
+      const base = climateId.split('.')[1];
+      return this.ids((id) => /^(sensor|number)\./.test(id) && id.split('.')[1].indexOf(base) === 0 && /valve|ventil|position/.test(id))[0] || null;
+    }
     const cands = Object.keys(this.entities).filter((id) => {
       const x = this.entities[id];
       return x.device_id === e.device_id && id !== climateId && /^(sensor|number)\./.test(id) && /valve|ventil|position/.test(id);
@@ -7262,16 +7327,20 @@ class RcDiscovery {
     const pv = L.power.find((id) => /pv|solar|photovolt/.test(id));
     add('plant.pv_entity', pv, 'PV-Leistung: ' + this.name(pv || ''));
     const usedT = new Set(), usedH = new Set(), usedC = new Set();
-    (model.card.floors || []).forEach((f) => (f.rooms || []).forEach((r) => {
+    const eff = (r) => (r.id && model.rooms[r.id]) ? model.rooms[r.id] : r;
+    (model.card.floors || []).forEach((f) => (f.rooms || []).forEach((r0) => {
+      const r = eff(r0);
       if (r.temp_entity) usedT.add(r.temp_entity);
       if (r.hum_entity) usedH.add(r.hum_entity);
       (r.contacts || []).forEach((c) => usedC.add(c));
     }));
-    (model.card.floors || []).forEach((f, fi) => (f.rooms || []).forEach((r, ri) => {
-      const base = 'card.floors.' + fi + '.rooms.' + ri;
+    (model.card.floors || []).forEach((f, fi) => (f.rooms || []).forEach((r0, ri) => {
+      const r = Object.assign({ name: r0.name, id: r0.id }, eff(r0));
+      const base = (r0.id && model.rooms[r0.id]) ? 'rooms.' + r0.id : 'card.floors.' + fi + '.rooms.' + ri;
       const label = (r.name || 'Raum') + ': ';
       if (!r.temp_entity) {
-        const t = this.best(r, L.temp.filter((x) => !x.startsWith('climate.')), usedT);
+        const t = this.best(r, L.temp.filter((x) => !x.startsWith('climate.')), usedT) ||
+          this.best(r, L.temp.filter((x) => x.startsWith('climate.')), usedT);
         if (t) { usedT.add(t); add(base + '.temp_entity', t, label + 'Temperatur ' + this.name(t)); }
       }
       if (!r.hum_entity) {
@@ -7279,7 +7348,7 @@ class RcDiscovery {
         if (h) { usedH.add(h); add(base + '.hum_entity', h, label + 'Luftfeuchte ' + this.name(h)); }
       }
       if (!(r.contacts || []).length) {
-        const cs = L.contact.filter((id) => !usedC.has(id) && this.matches(r, id) >= 2 && this.attr(id, 'device_class') !== 'door');
+        const cs = L.contact.filter((id) => !usedC.has(id) && this.matches(r, id) >= 1.5 && this.dclass(id) !== 'door');
         if (cs.length) out.push({ path: base + '.contacts', value: cs, text: label + 'Fensterkontakte ' + cs.map((c) => this.name(c)).join(', '), on: true });
       }
       const prof = model.rooms[r.id];
@@ -7364,12 +7433,13 @@ function rcChart(opts) {
 
 class RoomClimateCard extends House3DCard {
 
+  // Im Dashboard-Editor erscheint der vollständige Editor der 3D-Karte
   static getConfigElement() {
-    return document.createElement('room-climate-card-config');
+    return document.createElement(EDITOR_TAG);
   }
 
   static getStubConfig() {
-    return { title: '' };
+    return House3DCard.getStubConfig();
   }
 
   constructor() {
@@ -7388,6 +7458,21 @@ class RoomClimateCard extends House3DCard {
   _applyCardConfig() {
     const m = this._rc.model;
     let cfg;
+    if (this._legacy) {
+      // Grundriss kommt aus der Kartenkonfiguration (Dashboard-Editor) und wird
+      // automatisch in die Integration übernommen. Raum-IDs aus der Integration.
+      cfg = rcClone(this._lovelace);
+      if (m && m.card && rcSig(m.card) === rcSig(cfg)) {
+        (cfg.floors || []).forEach((f, fi) => (f.rooms || []).forEach((r, ri) => {
+          const mr = m.card.floors[fi] && m.card.floors[fi].rooms[ri];
+          if (mr && mr.id) r.id = mr.id;
+        }));
+      }
+      House3DCard.prototype.setConfig.call(this, this._withOverrides(cfg));
+      this._paintRc();
+      this._scheduleSync();
+      return;
+    }
     if (m && m.card && (m.card.floors || []).length) {
       cfg = Object.assign(rcClone(m.card), { type: 'custom:' + CARD_TAG });
       if (this._lovelace.title !== undefined) cfg.title = this._lovelace.title;
@@ -7395,8 +7480,44 @@ class RoomClimateCard extends House3DCard {
     } else {
       cfg = Object.assign({}, this._lovelace);
     }
-    House3DCard.prototype.setConfig.call(this, cfg);
+    House3DCard.prototype.setConfig.call(this, this._withOverrides(cfg));
     this._paintRc();
+  }
+
+  // Sensoren, die in den Einstellungen gesetzt wurden, auch im 3D-Haus anzeigen
+  _withOverrides(cfg) {
+    const m = this._rc.model;
+    if (!m || !m.rooms) return cfg;
+    (cfg.floors || []).forEach((f) => (f.rooms || []).forEach((r) => {
+      const p = r.id && m.rooms[r.id];
+      if (!p) return;
+      if (p.temp_entity) r.temp_entity = p.temp_entity;
+      if (p.hum_entity) r.hum_entity = p.hum_entity;
+      if (Array.isArray(p.contacts)) r.contacts = p.contacts.slice();
+    }));
+    return cfg;
+  }
+
+  // Grundriss der Karte in die Integration übernehmen, wenn er sich geändert hat
+  _scheduleSync() {
+    if (!this._legacy || this._rc.state !== 'ok' || !this.isAdmin() || !this._rc.model) return;
+    const sig = rcSig(this._lovelace);
+    if (sig === rcSig(this._rc.model.card) || sig === this._syncSig) return;
+    clearTimeout(this._syncTimer);
+    this._syncTimer = setTimeout(async () => {
+      if (!this.isConnected) return;
+      this._syncSig = sig;
+      try {
+        const model = rcClone(this._rc.model);
+        model.card = rcGeometry(this._lovelace);
+        const r = await this._hass.callWS({ type: RC_DOMAIN + '/model/save', model: model });
+        this._rc.model = r.model;
+        this._applyCardConfig();
+      } catch (e) {
+        this._syncSig = null;
+        console.warn('room-climate-card: Grundriss konnte nicht übernommen werden', e);
+      }
+    }, 1500);
   }
 
   set hass(hass) {
@@ -7503,6 +7624,22 @@ class RoomClimateCard extends House3DCard {
       b.textContent = 'Heizkurve';
       b.addEventListener('click', () => this.openOverlay('analysis'));
       tl.appendChild(b);
+      const g = document.createElement('button');
+      g.type = 'button';
+      g.className = 'h3d-btn';
+      g.id = 'rc-gear';
+      g.title = 'Einstellungen Raumklima & Heizkurve';
+      g.innerHTML = '&#9881;';
+      g.addEventListener('click', () => this.openOverlay('settings'));
+      tl.appendChild(g);
+    }
+    const stage = this.querySelector('#stage');
+    if (stage && !this.querySelector('#rc-note')) {
+      const n = document.createElement('div');
+      n.className = 'rc-note';
+      n.id = 'rc-note';
+      n.style.display = 'none';
+      stage.appendChild(n);
     }
     this._paintRc();
   }
@@ -7534,6 +7671,54 @@ class RoomClimateCard extends House3DCard {
     if (ab) ab.disabled = s.state !== 'ok';
     const q = this.querySelector('#rc-quick');
     if (q) q.style.display = s.state === 'ok' ? '' : 'none';
+    const g = this.querySelector('#rc-gear');
+    if (g) g.style.display = s.state === 'ok' && this.isAdmin() ? '' : 'none';
+    this._paintNote();
+  }
+
+  // Hinweis im Bild, solange etwas eingerichtet werden muss oder Daten fehlen
+  _paintNote() {
+    const n = this.querySelector('#rc-note');
+    if (!n) return;
+    const s = this._rc;
+    const a = s.analysis;
+    let title = '', text = '', btn = '';
+    const rooms = s.model ? Object.keys(s.model.rooms || {}).length : 0;
+    if (s.state === 'missing') {
+      title = 'Integration nicht eingerichtet';
+      text = 'Einstellungen, Geräte &amp; Dienste, Integration hinzufügen: „Room Climate &amp; Heating Curve“. Danach die Seite neu laden.';
+    } else if (s.state === 'error') {
+      title = 'Keine Verbindung zur Integration';
+      text = esc(s.error || '');
+    } else if (s.state === 'ok' && !rooms && !this._legacy) {
+      title = 'Noch kein Haus angelegt';
+      text = 'Dashboard bearbeiten, diese Karte bearbeiten: Haus, Etagen und Räume wie gewohnt im Editor anlegen. Der Grundriss wird automatisch übernommen.';
+    } else if (s.state === 'ok' && a) {
+      const miss = a.missing || [];
+      if (miss.indexOf('curve') >= 0) {
+        title = 'Heizkurve nicht lesbar';
+        text = 'Unter Einstellungen, Anlage das HeishaMon-Gerät wählen.';
+        btn = 'plant';
+      } else if (a.rooms && !Object.keys(a.rooms).some((k) => a.rooms[k].in_calculation)) {
+        title = 'Kein Raum in Berechnung';
+        text = 'Unter Einstellungen, Räume einen Temperatursensor eintragen und „In Berechnung“ einschalten. Die Erkennung schlägt Sensoren vor.';
+        btn = 'rooms';
+      } else if (a.status === 'collecting') {
+        let days = 0;
+        Object.keys(a.rooms || {}).forEach((k) => {
+          const r = a.rooms[k];
+          if (r.in_calculation && r.model && r.model.days_used > days) days = r.model.days_used;
+        });
+        const h = (a.data && a.data.hours) || 0;
+        title = 'Sammelt Daten';
+        text = Math.min(days, 7) + ' von 7 gültigen Heiztagen, ' + h + ' Stunden Daten. Details unter Heizkurve.';
+      }
+    }
+    if (!title || !this.isAdmin()) btn = '';
+    n.style.display = title ? '' : 'none';
+    n.innerHTML = title ? '<b>' + title + '</b>' + text + (btn ? '<br><button type="button" class="h3d-btn" id="rc-note-btn">&#9881; Einstellungen öffnen</button>' : '') : '';
+    const nb = n.querySelector('#rc-note-btn');
+    if (nb) nb.addEventListener('click', () => this.openOverlay('settings', btn));
   }
 
   /* ---------- Darstellung „Analyse“ im 3D-Modell ---------- */
@@ -7629,12 +7814,20 @@ class RoomClimateCard extends House3DCard {
     this._ov = { kind: kind, el: el, tab: tab || (kind === 'settings' ? (this._rc.model && Object.keys(this._rc.model.rooms || {}).length ? 'plant' : 'plan') : 'overview') };
     if (kind === 'settings') {
       this._ov.draft = rcClone(this._rc.model);
-      if (this._legacy && !Object.keys(this._ov.draft.rooms || {}).length) {
-        this._ov.draft.card = rcClone(this._lovelace);
-        delete this._ov.draft.card.type;
-        this._ov.imported = true;
-      }
-      this._ov.dirty = !!this._ov.imported;
+      if (this._legacy) this._ov.draft.card = rcGeometry(this._lovelace);
+      if (this._legacy) (this._ov.draft.card.floors || []).forEach((f, fi) => (f.rooms || []).forEach((r, ri) => {
+        const id = this.config.floors[fi] && this.config.floors[fi].rooms[ri] && this.config.floors[fi].rooms[ri].id;
+        if (id) r.id = id;
+      }));
+      // Sensoren aus dem Grundriss als Startwert in den Steckbrief
+      (this._ov.draft.card.floors || []).forEach((f) => (f.rooms || []).forEach((r) => {
+        const p = r.id && this._ov.draft.rooms[r.id];
+        if (!p) return;
+        if (!p.temp_entity) p.temp_entity = r.temp_entity || null;
+        if (!p.hum_entity) p.hum_entity = r.hum_entity || null;
+        if (!Array.isArray(p.contacts)) p.contacts = (r.contacts || []).slice();
+      }));
+      this._ov.dirty = false;
       this._ov.disc = new RcDiscovery(this._hass);
     }
     this._renderOverlay();
@@ -7687,7 +7880,7 @@ class RoomClimateCard extends House3DCard {
         '. Die Empfehlung wird nicht automatisch in die Wärmepumpe geschrieben.</span>' +
         (this.isAdmin() ? '<button type="button" class="rc-b sec" id="rc-refresh">Neu berechnen</button>' : '');
     }
-    return '<span class="rc-msg">' + esc(ov.msg || (ov.imported ? 'Grundriss aus der Kartenkonfiguration übernommen, noch nicht gespeichert.' : (ov.dirty ? 'Ungespeicherte Änderungen' : 'Alles gespeichert'))) + '</span>' +
+    return '<span class="rc-msg">' + esc(ov.msg || (ov.dirty ? 'Ungespeicherte Änderungen' : 'Alles gespeichert')) + '</span>' +
       '<button type="button" class="rc-b sec" id="rc-cancel">Schließen</button>' +
       '<button type="button" class="rc-b" id="rc-save"' + (ov.dirty ? '' : ' disabled') + '>Speichern</button>';
   }
@@ -7710,11 +7903,26 @@ class RoomClimateCard extends House3DCard {
     ov.msg = 'Speichert …';
     this._renderOverlay();
     try {
-      const r = await this._hass.callWS({ type: RC_DOMAIN + '/model/save', model: ov.draft });
+      const out = rcClone(ov.draft);
+      (out.card.floors || []).forEach((f) => (f.rooms || []).forEach((cr) => {
+        const p = cr.id && out.rooms[cr.id];
+        if (!p) return;
+        if (p.temp_entity === (cr.temp_entity || null)) p.temp_entity = null;
+        if (p.hum_entity === (cr.hum_entity || null)) p.hum_entity = null;
+        if (Array.isArray(p.contacts) && stableStringify(p.contacts) === stableStringify(cr.contacts || [])) p.contacts = null;
+      }));
+      const r = await this._hass.callWS({ type: RC_DOMAIN + '/model/save', model: out });
       this._rc.model = r.model;
       ov.draft = rcClone(r.model);
+      if (this._legacy) ov.draft.card = rcClone(r.model.card);
+      (ov.draft.card.floors || []).forEach((f) => (f.rooms || []).forEach((cr) => {
+        const p = cr.id && ov.draft.rooms[cr.id];
+        if (!p) return;
+        if (!p.temp_entity) p.temp_entity = cr.temp_entity || null;
+        if (!p.hum_entity) p.hum_entity = cr.hum_entity || null;
+        if (!Array.isArray(p.contacts)) p.contacts = (cr.contacts || []).slice();
+      }));
       ov.dirty = false;
-      ov.imported = false;
       ov.msg = 'Gespeichert. Die Analyse wird neu berechnet.';
       this._applyCardConfig();
       if (ov.planEditor) ov.planEditor.setConfig(Object.assign(rcClone(ov.draft.card), { type: 'custom:' + CARD_TAG }));
@@ -7770,6 +7978,22 @@ class RoomClimateCard extends House3DCard {
       input = '<input type="number" step="' + (opts.step || 'any') + '"' + attrs + ' value="' + (v === null || v === undefined ? '' : esc(v)) + '" placeholder="' + esc(opts.placeholder || '') + '">';
     } else if (kind === 'time') {
       input = '<input type="time"' + attrs + ' value="' + esc(v || '') + '">';
+    } else if (kind === 'ent' && opts.list) {
+      const disc = this._ov.disc;
+      const L = this._ov.lists || (this._ov.lists = disc.lists());
+      const room = opts.room;
+      let ids = (L[opts.list] || []).slice();
+      if (v && ids.indexOf(v) < 0) ids.unshift(v);
+      const score = (id) => (room ? disc.matches(room, id) : 0);
+      ids.sort((a, b) => (score(b) - score(a)) || disc.name(a).localeCompare(disc.name(b)));
+      const top = ids.filter((id) => score(id) > 0);
+      const rest = ids.filter((id) => score(id) <= 0);
+      const opt = (id) => '<option value="' + esc(id) + '"' + (id === v ? ' selected' : '') + '>' + esc(disc.label(id)) + '</option>';
+      input = '<select' + attrs + '><option value="">– keine –</option>' +
+        (top.length ? '<optgroup label="Passend zum Raum">' + top.map(opt).join('') + '</optgroup><optgroup label="Alle">' : '') +
+        rest.map(opt).join('') + (top.length ? '</optgroup>' : '') + '</select>';
+      if (!ids.length) opts.hint = (opts.hint ? opts.hint + ' ' : '') + '<span class="rc-warn">Keine passende Entität gefunden.</span>';
+      else if (v && this._hass.states[v] === undefined) opts.hint = (opts.hint ? opts.hint + ' ' : '') + '<span class="rc-warn">Entität nicht gefunden.</span>';
     } else {
       const list = opts.list ? ' list="' + this._dl(opts.list) + '"' : '';
       input = '<input type="text"' + attrs + list + ' value="' + esc(v || '') + '" placeholder="' + esc(opts.placeholder || '') + '">';
@@ -7931,8 +8155,8 @@ class RoomClimateCard extends House3DCard {
         (p ? '<span class="rc-pill">' + esc((RC_SURFACES.find((s) => s[0] === p.surface) || ['', ''])[1]) + '</span>' : '') + '</summary>';
       if (!p) {
         html += '<details class="rc-card">' + sum + '<div class="rc-grid" style="margin-top:8px">' +
-          this._field('Temperatursensor', base + '.temp_entity', 'ent', { list: 'temp' }) +
-          this._field('Feuchtesensor', base + '.hum_entity', 'ent', { list: 'hum' }) + '</div></details>';
+          this._field('Temperatursensor', base + '.temp_entity', 'ent', { room: x.room, list: 'temp' }) +
+          this._field('Feuchtesensor', base + '.hum_entity', 'ent', { room: x.room, list: 'hum' }) + '</div></details>';
         return;
       }
       const r = 'rooms.' + id;
@@ -7942,14 +8166,14 @@ class RoomClimateCard extends House3DCard {
         this._field('Heizfläche', r + '.surface', 'select', { options: RC_SURFACES }) +
         this._field('Regelung', r + '.control', 'select', { options: RC_CONTROLS }) +
         this._field('Solltemperatur (°C)', r + '.target', 'num', { step: 0.5 }) +
-        this._field('Temperatursensor', base + '.temp_entity', 'ent', { list: 'temp' }) +
-        this._field('Feuchtesensor', base + '.hum_entity', 'ent', { list: 'hum', hint: 'Mit Feuchte wird Lüften sicherer erkannt.' }) +
+        this._field('Temperatursensor', r + '.temp_entity', 'ent', { room: x.room, list: 'temp' }) +
+        this._field('Feuchtesensor', r + '.hum_entity', 'ent', { room: x.room, list: 'hum', hint: 'Mit Feuchte wird Lüften sicherer erkannt.' }) +
         '</div><div style="margin-top:8px">' + this._field('In Berechnung', r + '.in_calculation', 'bool',
           { hint: 'Nur beheizte Räume mit Temperatursensor zählen. Auch als Schalter in Home Assistant.' }) + '</div>';
       if (p.control === 'thermostat') {
         inner += '<h4>Thermostat</h4><div class="rc-grid">' +
-          this._field('Thermostat (climate)', r + '.thermostat', 'ent', { list: 'climate', hint: 'Das Soll wird dann vom Thermostat gelesen.' }) +
-          this._field('Ventilstellung', r + '.valve', 'ent', { list: 'valve', hint: 'Shelly TRV: wird zum Thermostat automatisch gesucht.' }) + '</div>';
+          this._field('Thermostat (climate)', r + '.thermostat', 'ent', { room: x.room, list: 'climate', hint: 'Das Soll wird dann vom Thermostat gelesen.' }) +
+          this._field('Ventilstellung', r + '.valve', 'ent', { room: x.room, list: 'valve', hint: 'Shelly TRV: wird zum Thermostat automatisch gesucht.' }) + '</div>';
         if (p.thermostat && !p.valve) {
           const v = this._ov.disc.valveFor(p.thermostat);
           if (v) inner += '<div class="rc-hint">Gefunden: ' + esc(this._ov.disc.name(v)) + ' <button type="button" class="rc-b small" data-setv="' + esc(r + '.valve') + '" data-v="' + esc(v) + '">übernehmen</button></div>';
@@ -7959,9 +8183,9 @@ class RoomClimateCard extends House3DCard {
         inner += '<h4>RTL-Ventil</h4><div class="rc-grid">' + this._field('Eingestellte Stufe am RTL', r + '.rtl_setting', 'text', { placeholder: 'z. B. 3', hint: 'Nur von Hand verstellbar. Bitte nach jeder Änderung hier eintragen.' }) + '</div>';
       }
       if (p.surface === 'radiator_fan') {
-        inner += '<h4>Lüfter</h4><div class="rc-grid">' + this._field('Lüfter-Entität', r + '.fan', 'ent', { list: 'fan' }) + '</div>';
+        inner += '<h4>Lüfter</h4><div class="rc-grid">' + this._field('Lüfter-Entität', r + '.fan', 'ent', { room: x.room, list: 'fan' }) + '</div>';
       }
-      inner += '<h4>Fenster</h4>' + this._chips('Fensterkontakte', base + '.contacts', 'contact') +
+      inner += '<h4>Fenster</h4>' + this._chips('Fensterkontakte', r + '.contacts', 'contact') +
         '<div class="rc-hint">Türkontakte zu Nachbarräumen trägst du unter Türen ein.</div>';
       inner += '<h4>Nachtabsenkung</h4>' + this._field('Raum wird nachts abgesenkt', r + '.setback.enabled', 'bool',
         { hint: 'Bei einer Wärmepumpe wird meist empfohlen, nicht abzusenken: das Wiederaufheizen braucht höhere Vorlauftemperaturen. Abgesenkte Stunden und die Aufheizzeit danach zählen nicht.' });
@@ -7970,7 +8194,7 @@ class RoomClimateCard extends House3DCard {
           this._field('Absenktemperatur (°C)', r + '.setback.target', 'num', { step: 0.5 }) + '</div>';
       }
       if (d.plant.extra_heat) {
-        inner += '<h4>Zusatzheizung</h4><div class="rc-grid">' + this._field('Zusatzheizung im Raum (Schalter, Leistung oder Kontakt)', r + '.extra_heat', 'ent', { list: 'active' }) + '</div>';
+        inner += '<h4>Zusatzheizung</h4><div class="rc-grid">' + this._field('Zusatzheizung im Raum (Schalter, Leistung oder Kontakt)', r + '.extra_heat', 'ent', { room: x.room, list: 'active' }) + '</div>';
       }
       inner += '<h4>Für die Heizlast (optional)</h4><div class="rc-grid">' +
         this._field('Sonnenseite (Fenster nach Ost, Süd oder West)', r + '.sun_exposed', 'bool') +
@@ -8051,8 +8275,13 @@ class RoomClimateCard extends House3DCard {
 
   _renderPlan(body) {
     const ov = this._ov;
+    if (this._legacy) {
+      body.innerHTML = '<div class="rc-banner"><b>Grundriss im Dashboard-Editor</b><div style="margin-top:6px">Haus, Etagen und Räume bearbeitest du wie gewohnt: ' +
+        'Dashboard bearbeiten, diese Karte bearbeiten. Der Grundriss wird danach automatisch in die Integration übernommen.</div></div>';
+      return;
+    }
     body.innerHTML = '<div class="rc-hint" style="margin-bottom:10px">Haus, Etagen und Räume wie gewohnt bearbeiten. Gespeichert wird in der Integration, ' +
-      'nicht in der Kartenkonfiguration.' + (ov.imported ? ' <b>Der Grundriss aus der bisherigen Kartenkonfiguration wurde übernommen.</b>' : '') + '</div>';
+      'nicht in der Kartenkonfiguration.' + '' + '</div>';
     if (!ov.planEditor) {
       const ed = document.createElement(EDITOR_TAG);
       ed.addEventListener('config-changed', (e) => {

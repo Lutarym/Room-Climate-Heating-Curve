@@ -79,6 +79,9 @@
       },
       "flow_needed": {
         "name": "Benötigter Vorlauf bei −10 °C"
+      },
+      "message": {
+        "name": "Nächster Schritt"
       }
     },
     "switch": {

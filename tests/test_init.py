@@ -82,6 +82,8 @@ async def test_full(setup, hass: HomeAssistant, hass_ws_client) -> None:
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
     assert hass.states.get("sensor.room_climate_heating_curve_status").state == "setup"
+    assert hass.states.get("sensor.room_climate_heating_curve_next_step").state.startswith("Setup missing")
+    assert hass.states.get("sensor.room_climate_heating_curve_heat_load").state == "unavailable"
 
     ws = await hass_ws_client(hass)
     await ws.send_json({"id": 1, "type": f"{DOMAIN}/model/save", "model": MODEL})
@@ -105,6 +107,7 @@ async def test_full(setup, hass: HomeAssistant, hass_ws_client) -> None:
     assert hass.states.get("sensor.room_climate_heating_curve_critical_room").state == "Bad"
     hl = hass.states.get("sensor.room_climate_heating_curve_heat_load")
     assert hl is not None and float(hl.state) > 3
+    assert hass.states.get("sensor.room_climate_heating_curve_next_step").state.startswith(("Recommendation ready", "The current", "Test running"))
     sw = hass.states.get("switch.room_climate_bad_in_calculation")
     assert sw is not None and sw.state == "on"
 

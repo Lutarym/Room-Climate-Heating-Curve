@@ -19,6 +19,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from .coordinator import RoomClimateConfigEntry
 from .entity import RoomClimateEntity
 from .model import room_list
+from .status_text import MIN_DAYS, message, progress
 
 STATUS = ["setup", "collecting", "ready", "test_running", "ok"]
 ROOM_STATES = ["ok", "too_cold", "too_warm", "critical", "unknown"]
@@ -53,6 +54,8 @@ HOUSE: tuple[RCSensor, ...] = (
         options=STATUS,
         value=lambda d: d.get("status") if d.get("status") in STATUS else None,
         attrs=lambda d: {
+            "valid_days": progress(d)[0],
+            "days_needed": MIN_DAYS,
             "direction": d.get("direction"),
             "missing": d.get("missing"),
             "hints": d.get("hints"),
@@ -110,18 +113,28 @@ ROOM: tuple[RCSensor, ...] = (
 
 async def async_setup_entry(hass: HomeAssistant, entry: RoomClimateConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback) -> None:
     coord = entry.runtime_data
-    entities: list[SensorEntity] = [HouseSensor(coord, d) for d in HOUSE]
+    entities: list[SensorEntity] = [MessageSensor(coord)] + [HouseSensor(coord, d) for d in HOUSE]
     for r in room_list(coord.model):
         entities += [RoomSensor(coord, d, r["id"]) for d in ROOM]
     async_add_entities(entities)
 
 
 class HouseSensor(RoomClimateEntity, SensorEntity):
+    """House value; unavailable while the analysis has no value yet."""
+
     entity_description: RCSensor
 
     def __init__(self, coord, description: RCSensor) -> None:
         super().__init__(coord, description.key)
         self.entity_description = description
+
+    @property
+    def available(self) -> bool:
+        if not super().available:
+            return False
+        if self.entity_description.key == "status":
+            return True
+        return self.entity_description.value(self.coordinator.data or {}) is not None
 
     @property
     def native_value(self):
@@ -133,6 +146,18 @@ class HouseSensor(RoomClimateEntity, SensorEntity):
         return fn(self.coordinator.data or {}) if fn else None
 
 
+class MessageSensor(RoomClimateEntity, SensorEntity):
+    """What the analysis is doing right now and what the user should do."""
+
+    entity_description = SensorEntityDescription(key="message", translation_key="message", icon="mdi:information-outline")
+
+    def __init__(self, coord) -> None:
+        super().__init__(coord, "message")
+
+    @property
+    def native_value(self) -> str:
+        return message(self.coordinator.data, self.hass.config.language if self.hass else "en")[:255]
+
 class RoomSensor(RoomClimateEntity, SensorEntity):
     entity_description: RCSensor
 
@@ -142,7 +167,9 @@ class RoomSensor(RoomClimateEntity, SensorEntity):
 
     @property
     def available(self) -> bool:
-        return super().available and self.room_data is not None
+        if not (super().available and self.room_data is not None):
+            return False
+        return self.entity_description.key == "state" or self.entity_description.value(self.room_data) is not None
 
     @property
     def native_value(self):
