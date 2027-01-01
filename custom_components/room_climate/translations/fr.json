@@ -1,0 +1,93 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Climat des pièces et courbe de chauffe",
+        "description": "L'intégration va être configurée. Configurez ensuite la maison, les pièces et la pompe à chaleur dans la carte de climat (menu de la carte, Réglages)."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Déjà configuré."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "status": {
+        "name": "État",
+        "state": {
+          "setup": "Configuration manquante",
+          "collecting": "Collecte des données",
+          "ready": "Recommandation disponible",
+          "test_running": "Test en cours",
+          "ok": "Courbe adaptée"
+        }
+      },
+      "recommended_flow_cold": {
+        "name": "Départ recommandé par temps froid (TOP29)"
+      },
+      "recommended_flow_warm": {
+        "name": "Départ recommandé par temps doux (TOP30)"
+      },
+      "next_step_flow_cold": {
+        "name": "Prochaine étape départ froid"
+      },
+      "next_step_flow_warm": {
+        "name": "Prochaine étape départ doux"
+      },
+      "heating_limit_suggestion": {
+        "name": "Limite de chauffage proposée (TOP77)"
+      },
+      "critical_room": {
+        "name": "Pièce critique"
+      },
+      "comfort": {
+        "name": "Confort courbe actuelle"
+      },
+      "flow_at_zero": {
+        "name": "Départ à 0 °C"
+      },
+      "confidence": {
+        "name": "Fiabilité",
+        "state": {
+          "none": "aucune",
+          "low": "faible",
+          "medium": "moyenne",
+          "high": "élevée"
+        }
+      },
+      "heat_load": {
+        "name": "Charge thermique"
+      },
+      "heat_loss_coefficient": {
+        "name": "Déperdition par kelvin"
+      },
+      "specific_heat_load": {
+        "name": "Charge thermique spécifique"
+      },
+      "room_state": {
+        "name": "État",
+        "state": {
+          "ok": "ok",
+          "too_cold": "trop froid",
+          "too_warm": "trop chaud",
+          "critical": "pièce critique",
+          "unknown": "inconnu"
+        }
+      },
+      "room_comfort": {
+        "name": "Confort 7 jours"
+      },
+      "flow_needed": {
+        "name": "Départ nécessaire à −10 °C"
+      },
+      "message": {
+        "name": "Prochaine étape"
+      }
+    },
+    "switch": {
+      "in_calculation": {
+        "name": "Pris en compte dans le calcul"
+      }
+    }
+  }
+}

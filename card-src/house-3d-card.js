@@ -1,5 +1,5 @@
 /*
- * 3D Energy House
+ * 3D Energy House by Lutarym
  * Lovelace-Karte für Home Assistant: drehbares 3D-Haus mit Etagen und Dachform,
  * Temperatur, Luftfeuchtigkeit, Außentemperatur, Schwankung, Rückblick,
  * offenen Fenstern, Sonnenstand, Energiefluss, fünf Darstellungen und Garten.
@@ -17,6 +17,240 @@ const THREE_URLS = [
   'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js'
 ];
 
+// ---------- Sprachen ----------
+// Die deutschen Texte stehen im Code und sind zugleich die Schlüssel in TEXTS.
+// Reihenfolge der Übersetzungen: Englisch, Französisch, Japanisch.
+// Maßgeblich ist die Sprache in Home Assistant, für alle übrigen gilt Englisch.
+const TEXT_LANGS = ['en', 'fr', 'ja'];
+const TEXTS = {
+  'Flachdach': ['Flat roof', 'Toit plat', '陸屋根'],
+  'Satteldach': ['Gable roof', 'Toit à deux pans', '切妻屋根'],
+  'Walmdach': ['Hip roof', 'Toit à quatre pans', '寄棟屋根'],
+  'Pultdach': ['Shed roof', 'Toit à un pan', '片流れ屋根'],
+  'Wohnraum': ['Living space', 'Pièce de vie', '居室'],
+  'Flur': ['Hallway', 'Couloir', '廊下'],
+  'Treppenhaus': ['Stairwell', 'Cage d’escalier', '階段室'],
+  'Bad': ['Bathroom', 'Salle de bains', '浴室'],
+  'Küche': ['Kitchen', 'Cuisine', 'キッチン'],
+  'Wirtschaftsraum': ['Utility room', 'Buanderie', '家事室'],
+  'Abstellraum': ['Storage room', 'Débarras', '納戸'],
+  'Garage': ['Garage', 'Garage', 'ガレージ'],
+  'Carport': ['Carport', 'Abri voiture', 'カーポート'],
+  'Anbau': ['Extension', 'Annexe', '増築部'],
+  'bis 15 °C': ['up to 15 °C', 'jusqu’à 15 °C', '15 °C以下'],
+  '15 bis 18 °C': ['15 to 18 °C', '15 à 18 °C', '15～18 °C'],
+  '18 bis 22 °C': ['18 to 22 °C', '18 à 22 °C', '18～22 °C'],
+  '22 bis 25 °C': ['22 to 25 °C', '22 à 25 °C', '22～25 °C'],
+  'über 25 °C': ['above 25 °C', 'plus de 25 °C', '25 °C超'],
+  'bis 30 %, trocken': ['up to 30%, dry', 'jusqu’à 30 %, sec', '30%以下、乾燥'],
+  '30 bis 40 %': ['30 to 40%', '30 à 40 %', '30～40%'],
+  '40 bis 60 %, gut': ['40 to 60%, good', '40 à 60 %, bon', '40～60%、良好'],
+  '60 bis 70 %': ['60 to 70%', '60 à 70 %', '60～70%'],
+  'über 70 %, feucht': ['above 70%, humid', 'plus de 70 %, humide', '70%超、多湿'],
+  'bis 1 K, stabil': ['up to 1 K, stable', 'jusqu’à 1 K, stable', '1 K以下、安定'],
+  '1 bis 2 K': ['1 to 2 K', '1 à 2 K', '1～2 K'],
+  '2 bis 3 K': ['2 to 3 K', '2 à 3 K', '2～3 K'],
+  '3 bis 4 K': ['3 to 4 K', '3 à 4 K', '3～4 K'],
+  'über 4 K, unruhig': ['above 4 K, unsteady', 'plus de 4 K, instable', '4 K超、不安定'],
+  'Temp': ['Temp', 'Temp', '温度'],
+  'Feuchte': ['Humidity', 'Humidité', '湿度'],
+  'Beides': ['Both', 'Les deux', '両方'],
+  'Schwankung': ['Variation', 'Variation', '変動'],
+  'Oben': ['Top', 'Haut', '上'],
+  'Rechts': ['Right', 'Droite', '右'],
+  'Unten': ['Bottom', 'Bas', '下'],
+  'Links': ['Left', 'Gauche', '左'],
+  'PV': ['PV', 'PV', '太陽光'],
+  'WP': ['HP', 'PAC', 'HP'],
+  'Wärmepumpe': ['Heat pump', 'Pompe à chaleur', 'ヒートポンプ'],
+  'Wallbox': ['Wallbox', 'Borne', '充電器'],
+  'Nord': ['North', 'Nord', '北'],
+  'Nordost': ['Northeast', 'Nord-est', '北東'],
+  'Ost': ['East', 'Est', '東'],
+  'Südost': ['Southeast', 'Sud-est', '南東'],
+  'Süd': ['South', 'Sud', '南'],
+  'Südwest': ['Southwest', 'Sud-ouest', '南西'],
+  'West': ['West', 'Ouest', '西'],
+  'Nordwest': ['Northwest', 'Nord-ouest', '北西'],
+  'Puppenhaus': ['Dollhouse', 'Maison de poupée', 'ドールハウス'],
+  'Wärmebild': ['Thermal image', 'Image thermique', 'サーモグラフィー'],
+  'Hologramm': ['Hologram', 'Hologramme', 'ホログラム'],
+  'Säulen': ['Columns', 'Colonnes', '柱状'],
+  'Klassisch': ['Classic', 'Classique', 'クラシック'],
+  'Raum {n}': ['Room {n}', 'Pièce {n}', '部屋 {n}'],
+  'Erdgeschoss': ['Ground floor', 'Rez-de-chaussée', '1階'],
+  '{n} offen': ['{n} open', '{n} ouverts', '{n}か所開'],
+  'Fenster offen': ['Window open', 'Fenêtre ouverte', '窓が開いています'],
+  'Tür offen': ['Door open', 'Porte ouverte', 'ドアが開いています'],
+  'Tor offen': ['Garage door open', 'Portail ouvert', 'ガレージ扉が開いています'],
+  'offen': ['open', 'ouvert', '開'],
+  'Etage': ['Floor', 'Étage', '階'],
+  'Etage {n}': ['Floor {n}', 'Étage {n}', 'フロア {n}'],
+  'unbekannter Fehler': ['unknown error', 'erreur inconnue', '不明なエラー'],
+  '3D wird geladen': ['Loading 3D', 'Chargement de la 3D', '3Dを読み込み中'],
+  'Menü öffnen': ['Open menu', 'Ouvrir le menu', 'メニューを開く'],
+  '&#9776; Menü': ['&#9776; Menu', '&#9776; Menu', '&#9776; メニュー'],
+  'Nach links drehen': ['Rotate left', 'Tourner à gauche', '左に回転'],
+  'Nach rechts drehen': ['Rotate right', 'Tourner à droite', '右に回転'],
+  'Ziehen verschiebt das Haus statt es zu drehen. Alternativ: rechte Maustaste, Umschalt und Ziehen oder zwei Finger': ['Dragging moves the house instead of rotating it. Alternatively: right mouse button, Shift and drag, or two fingers', 'Glisser déplace la maison au lieu de la tourner. Autres possibilités : bouton droit de la souris, Maj et glisser, ou deux doigts', 'ドラッグすると家を回転させずに移動します。右ボタン、Shift+ドラッグ、2本指でも移動できます'],
+  '&#10021; Verschieben': ['&#10021; Move', '&#10021; Déplacer', '&#10021; 移動'],
+  'Etagen auseinander- oder zusammenfahren': ['Spread the floors apart or bring them together', 'Écarter ou rapprocher les étages', 'フロアを離す・戻す'],
+  '&#8661; Etagen': ['&#8661; Floors', '&#8661; Étages', '&#8661; フロア'],
+  'Dauerdrehung': ['Continuous rotation', 'Rotation continue', '連続回転'],
+  'Auto': ['Auto', 'Auto', '自動'],
+  'Haus mittig ausrichten': ['Centre the house', 'Centrer la maison', '家を中央に配置'],
+  'Zentrieren': ['Centre', 'Centrer', '中央へ'],
+  'Menü': ['Menu', 'Menu', 'メニュー'],
+  'Menü schließen': ['Close menu', 'Fermer le menu', 'メニューを閉じる'],
+  'Darstellung': ['Style', 'Style', '表示スタイル'],
+  'Ansicht': ['View', 'Vue', 'ビュー'],
+  'Anzeige': ['Values', 'Affichage', '表示項目'],
+  'Räume': ['Rooms', 'Pièces', '部屋'],
+  'Abspielen': ['Play', 'Lecture', '再生'],
+  'Zeitpunkt': ['Point in time', 'Moment', '時点'],
+  'jetzt': ['now', 'maintenant', '現在'],
+  'Jetzt': ['Now', 'Maintenant', '現在'],
+  'Transparenz': ['Transparency', 'Transparence', '透明度'],
+  'Dach': ['Roof', 'Toit', '屋根'],
+  'Beschriftung': ['Labels', 'Étiquettes', 'ラベル'],
+  'Außentemperatur': ['Outdoor temperature', 'Température extérieure', '外気温'],
+  'Energiefluss': ['Energy flow', 'Flux d’énergie', 'エネルギーの流れ'],
+  'Garten': ['Garden', 'Jardin', '庭'],
+  'Sonne, Mond und Nordpfeil': ['Sun, moon and north arrow', 'Soleil, lune et flèche du nord', '太陽、月、方位矢印'],
+  'Etagen auseinander': ['Spread floors', 'Écarter les étages', 'フロアの間隔'],
+  'Wie eine Wärmebildkamera: dunkel bedeutet niedrig, hell bedeutet hoch. Schraffiert: kein Wert.': ['Like a thermal camera: dark means low, bright means high. Hatched: no value.', 'Comme une caméra thermique : sombre signifie bas, clair signifie élevé. Hachuré : pas de valeur.', 'サーモカメラと同様に、暗いほど低く、明るいほど高い値です。斜線は値なし。'],
+  'kein Wert': ['no value', 'pas de valeur', '値なし'],
+  'Farbe nach Temperatur, Beschriftung mit beiden Werten': ['Colour by temperature, labels with both values', 'Couleur selon la température, étiquettes avec les deux valeurs', '色は温度、ラベルは両方の値'],
+  'Spanne zwischen niedrigster und höchster Temperatur der letzten {n} Stunden': ['Range between lowest and highest temperature in the last {n} hours', 'Écart entre la température la plus basse et la plus haute des {n} dernières heures', '過去{n}時間の最低温度と最高温度の差'],
+  'Spanne {n} K': ['Range {n} K', 'Écart {n} K', '差 {n} K'],
+  'Energie': ['Energy', 'Énergie', 'エネルギー'],
+  'Rückblick {t} Uhr, Stundenmittel': ['History {t}, hourly average', 'Historique {t}, moyenne horaire', '履歴 {t}、1時間平均'],
+  '{t} Uhr': ['{t}', '{t}', '{t}'],
+  'Raum im Modell antippen': ['Tap a room in the model', 'Touchez une pièce dans le modèle', 'モデル内の部屋をタップするか'],
+  'oder im Menü wählen': ['or choose one in the menu', 'ou choisissez-la dans le menu', 'メニューで選択してください'],
+  'Offen': ['Open', 'Ouvert', '開いています'],
+  'von {a} bis {b} °C': ['from {a} to {b} °C', 'de {a} à {b} °C', '{a}～{b} °C'],
+  'keine Statistik vorhanden': ['no statistics available', 'aucune statistique disponible', '統計データなし'],
+  'Schwankung {n} h': ['Variation {n} h', 'Variation {n} h', '変動 {n}時間'],
+  'Temperatur': ['Temperature', 'Température', '温度'],
+  'Luftfeuchtigkeit': ['Humidity', 'Humidité', '湿度'],
+  'Fläche': ['Area', 'Surface', '面積'],
+  'Breite': ['Width', 'Largeur', '幅'],
+  'Tiefe': ['Depth', 'Profondeur', '奥行'],
+  'Höhe': ['Height', 'Hauteur', '高さ'],
+  'kein Temperatur-Sensor': ['no temperature sensor', 'pas de capteur de température', '温度センサーなし'],
+  'kein Feuchte-Sensor': ['no humidity sensor', 'pas de capteur d’humidité', '湿度センサーなし'],
+  'Rückblick wird geladen': ['Loading history', 'Chargement de l’historique', '履歴を読み込み中'],
+  'Rückblick: kein Raum hat einen Sensor hinterlegt.': ['History: no room has a sensor assigned.', 'Historique : aucune pièce n’a de capteur attribué.', '履歴: センサーが設定された部屋がありません。'],
+  'Rückblick: Abruf fehlgeschlagen ({e}).': ['History: request failed ({e}).', 'Historique : échec de la requête ({e}).', '履歴: 取得に失敗しました({e})。'],
+  'Rückblick: keine Langzeitstatistik vorhanden. Der Sensor braucht state_class measurement und darf im Recorder nicht ausgeschlossen sein.': ['History: no long-term statistics available. The sensor needs state_class measurement and must not be excluded from the recorder.', 'Historique : aucune statistique à long terme disponible. Le capteur doit avoir state_class measurement et ne doit pas être exclu de l’enregistreur (recorder).', '履歴: 長期統計がありません。センサーには state_class measurement が必要で、レコーダーから除外されていてはいけません。'],
+  'Rückblick: zu wenig Daten für den gewählten Zeitraum.': ['History: not enough data for the selected period.', 'Historique : pas assez de données pour la période choisie.', '履歴: 選択した期間のデータが不足しています。'],
+  '3D-Aufbau fehlgeschlagen: {e}': ['Building the 3D view failed: {e}', 'Échec de la construction 3D : {e}', '3D表示の構築に失敗しました: {e}'],
+  'Three.js konnte nicht geladen werden: {e}': ['Three.js could not be loaded: {e}', 'Impossible de charger Three.js : {e}', 'Three.jsを読み込めませんでした: {e}'],
+  'Außen': ['Outside', 'Extérieur', '屋外'],
+  'Zum Zoomen erst ins Bild klicken oder Strg und Mausrad verwenden': ['To zoom, click the image first or use Ctrl and the mouse wheel', 'Pour zoomer, cliquez d’abord dans l’image ou utilisez Ctrl et la molette', 'ズームするには、まず画像をクリックするか、Ctrl+マウスホイールを使用してください'],
+  'Titel (optional)': ['Title (optional)', 'Titre (facultatif)', 'タイトル(任意)'],
+  'Hausbreite in m': ['House width in m', 'Largeur de la maison en m', '家の幅(m)'],
+  'Haustiefe in m': ['House depth in m', 'Profondeur de la maison en m', '家の奥行(m)'],
+  'Spitzenleistung der PV-Anlage in kWp': ['Peak power of the PV system in kWp', 'Puissance crête de l’installation PV en kWc', '太陽光発電の最大出力(kWp)'],
+  'Schwankung: Zeitraum in Stunden, 0 schaltet aus': ['Variation: period in hours, 0 turns it off', 'Variation : période en heures, 0 désactive', '変動: 期間(時間)、0で無効'],
+  'Rückblick: Zeitraum in Stunden, 0 schaltet aus': ['History: period in hours, 0 turns it off', 'Historique : période en heures, 0 désactive', '履歴: 期間(時間)、0で無効'],
+  'Dachhöhe in m': ['Roof height in m', 'Hauteur du toit en m', '屋根の高さ(m)'],
+  'Überstand in m': ['Overhang in m', 'Débord en m', '軒の出(m)'],
+  'Nordpfeil in Grad, im Uhrzeigersinn ab oben': ['North arrow in degrees, clockwise from top', 'Flèche du nord en degrés, sens horaire depuis le haut', '方位矢印の角度(上から時計回り)'],
+  'nicht festgelegt': ['not set', 'non défini', '未設定'],
+  'Bezeichnung': ['Name', 'Nom', '名称'],
+  'Höhe in m': ['Height in m', 'Hauteur en m', '高さ(m)'],
+  'Grundriss-Bild, z.B. /local/grundriss_eg.png': ['Floor plan image, e.g. /local/floorplan.png', 'Image du plan, p. ex. /local/plan_rdc.png', '間取り図の画像、例: /local/floorplan.png'],
+  'Steht hier eine ältere Nummer, lädt der Browser noch die alte Datei.': ['If an older number is shown here, the browser is still loading the old file.', 'Si un numéro plus ancien s’affiche ici, le navigateur charge encore l’ancien fichier.', 'ここに古い番号が表示される場合、ブラウザはまだ古いファイルを読み込んでいます。'],
+  'Darstellung beim Öffnen': ['Style when opened', 'Style à l’ouverture', '起動時の表示スタイル'],
+  'Anzeige beim Öffnen': ['Values when opened', 'Affichage à l’ouverture', '起動時の表示項目'],
+  'Sensor oder Wetter-Entität. Erscheint rechts im Infofeld und als Tafel vor dem Haus.': ['Sensor or weather entity. Shown in the info panel on the right and as a sign in front of the house.', 'Capteur ou entité météo. S’affiche dans le panneau d’information à droite et sur un panneau devant la maison.', 'センサーまたは天気エンティティ。右の情報欄と家の前のパネルに表示されます。'],
+  'Bestimmt, wie hell die Module leuchten.': ['Determines how brightly the modules glow.', 'Détermine la luminosité des modules.', 'モジュールの光る明るさを決めます。'],
+  'Dachflächen mit PV-Modulen': ['Roof faces with PV modules', 'Pans de toit avec modules PV', '太陽光モジュールのある屋根面'],
+  'Wärmepumpe steht im Grundriss': ['Heat pump position in the floor plan', 'Position de la pompe à chaleur sur le plan', '間取り図でのヒートポンプの位置'],
+  'Wallbox steht im Grundriss': ['Wallbox position in the floor plan', 'Position de la borne sur le plan', '間取り図での充電器の位置'],
+  'Leistungssensoren in W oder kW. Oben, rechts, unten und links beziehen sich auf den Grundriss unten.\n            Auto stellt die Wallbox in den Carport oder die Garage, ohne beides rechts neben das Haus.': ['Power sensors in W or kW. Top, right, bottom and left refer to the floor plan below.\n            Auto places the wallbox in the carport or garage, or to the right of the house if there is neither.', 'Capteurs de puissance en W ou kW. Haut, droite, bas et gauche se rapportent au plan ci-dessous.\n            Auto place la borne dans l’abri voiture ou le garage, sinon à droite de la maison.', '電力センサーの単位はWまたはkW。上・右・下・左は下の間取り図を基準とします。\n            自動では充電器をカーポートまたはガレージに、どちらもない場合は家の右側に配置します。'],
+  'Schwankung und Rückblick': ['Variation and history', 'Variation et historique', '変動と履歴'],
+  'Zeigt je Raum die Spanne zwischen niedrigster und höchster Temperatur im Zeitraum.': ['Shows, for each room, the range between lowest and highest temperature in the period.', 'Affiche, pour chaque pièce, l’écart entre la température la plus basse et la plus haute de la période.', '期間内の最低温度と最高温度の差を部屋ごとに表示します。'],
+  'Blendet in der Karte einen Schieberegler mit Abspielen-Knopf ein.\n            Grundlage für beides sind die Stundenwerte der Langzeitstatistik.\n            24 entspricht einem Tag, 168 einer Woche, 8760 einem Jahr.': ['Shows a slider with a play button in the card.\n            Both are based on the hourly values of the long-term statistics.\n            24 is one day, 168 one week, 8760 one year.', 'Affiche dans la carte un curseur avec un bouton de lecture.\n            Les deux reposent sur les valeurs horaires des statistiques à long terme.\n            24 correspond à un jour, 168 à une semaine, 8760 à un an.', 'カードに再生ボタン付きのスライダーを表示します。\n            どちらも長期統計の1時間ごとの値を使用します。\n            24は1日、168は1週間、8760は1年に相当します。'],
+  'Dachform': ['Roof shape', 'Forme du toit', '屋根の形'],
+  'Firstrichtung': ['Ridge direction', 'Direction du faîte', '棟の方向'],
+  'längs (X)': ['lengthwise (X)', 'en longueur (X)', '横方向 (X)'],
+  'quer (Z)': ['crosswise (Z)', 'en largeur (Z)', '縦方向 (Z)'],
+  'Grundriss, Räume und Norden': ['Floor plan, rooms and north', 'Plan, pièces et nord', '間取り図、部屋、方位'],
+  '+ Etage': ['+ Floor', '+ Étage', '+ フロア'],
+  'Vollbild': ['Full screen', 'Plein écran', '全画面'],
+  'Vollbild beenden': ['Exit full screen', 'Quitter le plein écran', '全画面を終了'],
+  '+ Raum': ['+ Room', '+ Pièce', '+ 部屋'],
+  '+ Anbau': ['+ Extension', '+ Annexe', '+ 増築部'],
+  'Rückgängig, Strg+Z': ['Undo, Ctrl+Z', 'Annuler, Ctrl+Z', '元に戻す、Ctrl+Z'],
+  '&#8630; Rückgängig': ['&#8630; Undo', '&#8630; Annuler', '&#8630; 元に戻す'],
+  'Wiederholen, Strg+Y': ['Redo, Ctrl+Y', 'Rétablir, Ctrl+Y', 'やり直す、Ctrl+Y'],
+  '&#8631; Wiederholen': ['&#8631; Redo', '&#8631; Rétablir', '&#8631; やり直す'],
+  'Kanten rasten an Nachbarräumen und am Hausrand ein': ['Edges snap to neighbouring rooms and the house outline', 'Les bords s’aimantent aux pièces voisines et au contour de la maison', '辺が隣の部屋や家の外周に吸着します'],
+  'Magnet': ['Snap', 'Aimant', '吸着'],
+  'Grundriss': ['Floor plan', 'Plan', '間取り図'],
+  'Raum ziehen verschiebt ihn, die Anfasser an Kanten und Ecken ändern die Größe, in freier Fläche aufziehen legt einen neuen Raum an.\n                  Pfeiltasten verschieben um 10 cm, mit Umschalt um 1 m. Entf löscht, Strg+Z macht rückgängig, Strg+Y wiederholt.': ['Drag a room to move it, use the handles on edges and corners to resize it, drag in an empty area to create a new room.\n                  Arrow keys move by 10 cm, with Shift by 1 m. Del deletes, Ctrl+Z undoes, Ctrl+Y redoes.', 'Glissez une pièce pour la déplacer, utilisez les poignées des bords et des coins pour la redimensionner, tracez dans une zone libre pour créer une pièce.\n                  Les flèches déplacent de 10 cm, avec Maj de 1 m. Suppr supprime, Ctrl+Z annule, Ctrl+Y rétablit.', '部屋をドラッグすると移動、辺や角のハンドルでサイズ変更、空いている場所でドラッグすると新しい部屋を作成します。\n                  矢印キーで10 cm、Shift併用で1 m移動。Delで削除、Ctrl+Zで元に戻し、Ctrl+Yでやり直します。'],
+  'Norden': ['North', 'Nord', '北'],
+  'Den Pfeil oben rechts im Plan in Richtung Norden ziehen. Ohne Angabe gibt es keinen Nordpfeil und keinen Mond, das Licht fällt dann von schräg vorn.': ['Drag the arrow at the top right of the plan towards north. If not set, there is no north arrow and no moon, and the light comes from the front at an angle.', 'Tirez la flèche en haut à droite du plan vers le nord. Sans indication, il n’y a ni flèche du nord ni lune, et la lumière vient de l’avant en biais.', '間取り図の右上の矢印を北の方向へドラッグします。未設定の場合、方位矢印と月は表示されず、光は斜め前から当たります。'],
+  'Bild nach /config/www/ legen und hier als /local/dateiname.png eintragen.': ['Put the image in /config/www/ and enter it here as /local/filename.png.', 'Placez l’image dans /config/www/ et indiquez-la ici sous la forme /local/nomdufichier.png.', '画像を /config/www/ に置き、ここに /local/ファイル名.png と入力します。'],
+  'Räume übernehmen von': ['Copy rooms from', 'Reprendre les pièces de', '部屋のコピー元'],
+  'Übernehmen': ['Copy', 'Reprendre', 'コピー'],
+  'Diese Etage hat schon Räume.': ['This floor already has rooms.', 'Cet étage a déjà des pièces.', 'このフロアにはすでに部屋があります。'],
+  'Ersetzen': ['Replace', 'Remplacer', '置き換え'],
+  'Ergänzen': ['Add', 'Ajouter', '追加'],
+  'Abbrechen': ['Cancel', 'Annuler', 'キャンセル'],
+  'Übernimmt Lage, Größe und Typ der Räume, ohne Namen, Farbe und Sensoren.': ['Copies position, size and type of the rooms, without name, colour and sensors.', 'Reprend la position, la taille et le type des pièces, sans nom, couleur ni capteurs.', '部屋の位置、サイズ、種類をコピーします。名前、色、センサーは含みません。'],
+  'Etage entfernen': ['Remove floor', 'Supprimer l’étage', 'フロアを削除'],
+  'Räume dieser Etage': ['Rooms on this floor', 'Pièces de cet étage', 'このフロアの部屋'],
+  'Außentemperatur-Sensor (optional)': ['Outdoor temperature sensor (optional)', 'Capteur de température extérieure (facultatif)', '外気温センサー(任意)'],
+  'PV-Leistung (optional)': ['PV power (optional)', 'Puissance PV (facultatif)', '太陽光発電電力(任意)'],
+  'Leistung der Wärmepumpe (optional)': ['Heat pump power (optional)', 'Puissance de la pompe à chaleur (facultatif)', 'ヒートポンプの電力(任意)'],
+  'Leistung der Wallbox (optional)': ['Wallbox power (optional)', 'Puissance de la borne (facultatif)', '充電器の電力(任意)'],
+  'Beim Flachdach werden die Module leicht zur gewählten Seite geneigt, bei mehreren Seiten nebeneinander. Ohne Auswahl liegen sie flach.': ['On a flat roof the modules are tilted slightly towards the selected side, with several sides next to each other. Without a selection they lie flat.', 'Sur un toit plat, les modules sont légèrement inclinés vers le côté choisi, côte à côte s’il y en a plusieurs. Sans sélection, ils sont posés à plat.', '陸屋根ではモジュールが選択した側へ少し傾き、複数選択時は並べて配置されます。選択しない場合は平置きです。'],
+  'Das Pultdach hat nur eine Fläche.': ['A shed roof has only one face.', 'Le toit à un pan n’a qu’une seule surface.', '片流れ屋根の面は1つだけです。'],
+  'Mehrere Flächen sind möglich, etwa Ost und West. Ohne Auswahl die Fläche, die am meisten nach Süden zeigt, ohne festgelegten Norden die untere. Die Himmelsrichtungen folgen aus dem Nordpfeil im Grundriss.': ['Several faces are possible, such as east and west. Without a selection, the face pointing most to the south is used, or the bottom one if north is not set. The directions follow from the north arrow in the floor plan.', 'Plusieurs pans sont possibles, par exemple est et ouest. Sans sélection, c’est le pan le plus orienté au sud, ou celui du bas si le nord n’est pas défini. Les orientations découlent de la flèche du nord sur le plan.', '東と西など複数の面を選べます。選択しない場合は最も南向きの面、北が未設定の場合は下側の面になります。方角は間取り図の方位矢印で決まります。'],
+  'Fenster- und Türkontakte (optional)': ['Window and door contacts (optional)', 'Contacts de fenêtre et de porte (facultatif)', '窓・ドアの開閉センサー(任意)'],
+  'entfernen': ['remove', 'supprimer', '削除'],
+  '+ Kontakt': ['+ Contact', '+ Contact', '+ 開閉センサー'],
+  'Noch keine Räume. Im Plan aufziehen oder mit „+ Raum“ anlegen.': ['No rooms yet. Draw one in the plan or add one with “+ Room”.', 'Aucune pièce pour l’instant. Tracez-en une sur le plan ou ajoutez-la avec « + Pièce ».', 'まだ部屋がありません。間取り図でドラッグするか「+ 部屋」で追加してください。'],
+  'ohne Namen': ['no name', 'sans nom', '名前なし'],
+  'Raum löschen': ['Delete room', 'Supprimer la pièce', '部屋を削除'],
+  'löschen': ['delete', 'supprimer', '削除'],
+  'Gestrichelt: Hauptbaukörper, außerhalb Anbauten': ['Dashed: main building, extensions outside', 'Pointillés : bâtiment principal, annexes à l’extérieur', '破線: 母屋、外側は増築部'],
+  'Nordpfeil rechts: ziehen zum Ändern': ['North arrow on the right: drag to change', 'Flèche du nord à droite : glisser pour modifier', '右の方位矢印: ドラッグで変更'],
+  'Norden festlegen: Pfeil rechts nach Norden ziehen': ['Set north: drag the arrow on the right to north', 'Définir le nord : tirer la flèche de droite vers le nord', '北を設定: 右の矢印を北へドラッグ'],
+  'Ausgewählter Raum': ['Selected room', 'Pièce sélectionnée', '選択した部屋'],
+  'Kein Raum ausgewählt. Im Plan auf einen Raum klicken oder einen neuen aufziehen.': ['No room selected. Click a room in the plan or draw a new one.', 'Aucune pièce sélectionnée. Cliquez sur une pièce du plan ou tracez-en une nouvelle.', '部屋が選択されていません。間取り図の部屋をクリックするか、新しい部屋を描いてください。'],
+  'Raumname (optional)': ['Room name (optional)', 'Nom de la pièce (facultatif)', '部屋の名前(任意)'],
+  'Raumtyp (frei wählbar)': ['Room type (any text)', 'Type de pièce (texte libre)', '部屋の種類(自由入力可)'],
+  'z.B. Hobbyraum': ['e.g. hobby room', 'p. ex. salle de loisirs', '例: 趣味の部屋'],
+  'Farbe ohne Sensor': ['Colour without sensor', 'Couleur sans capteur', 'センサーなしの色'],
+  'Farbe des Typs': ['Type colour', 'Couleur du type', '種類の色'],
+  'Temperatur-Sensor (optional)': ['Temperature sensor (optional)', 'Capteur de température (facultatif)', '温度センサー(任意)'],
+  'Feuchte-Sensor (optional)': ['Humidity sensor (optional)', 'Capteur d’humidité (facultatif)', '湿度センサー(任意)'],
+  'Position X in m': ['Position X in m', 'Position X en m', '位置 X(m)'],
+  'Position Z in m': ['Position Z in m', 'Position Z en m', '位置 Z(m)'],
+  'Breite in m': ['Width in m', 'Largeur en m', '幅(m)'],
+  'Tiefe in m': ['Depth in m', 'Profondeur en m', '奥行(m)'],
+  'Raum duplizieren': ['Duplicate room', 'Dupliquer la pièce', '部屋を複製'],
+  'Drehbares 3D-Haus mit Etagen, Temperatur, Luftfeuchtigkeit, Außentemperatur und Schwankung': ['Rotatable 3D house with floors, temperature, humidity, outdoor temperature and variation', 'Maison 3D orientable avec étages, température, humidité, température extérieure et variation', '回転できる3Dの家。フロア、温度、湿度、外気温、変動を表示'],
+};
+let uiHass = null;
+function uiLang() {
+  const hass = uiHass || document.querySelector('home-assistant')?.hass;
+  const raw = hass?.locale?.language || hass?.language || navigator.language || 'en';
+  const short = String(raw).slice(0, 2).toLowerCase();
+  return short === 'de' || TEXT_LANGS.includes(short) ? short : 'en';
+}
+function T(text, vars) {
+  const i = TEXT_LANGS.indexOf(uiLang());
+  let out = (i >= 0 && TEXTS[text]?.[i]) || text;
+  for (const key in vars) out = out.split(`{${key}}`).join(vars[key]);
+  return out;
+}
+
 const DEFAULT_THETA = Math.PI * 0.25;
 const DEFAULT_PHI = Math.PI * 0.34;
 const NO_VALUE = 0x8892a0;
@@ -24,10 +258,10 @@ const HOUR = 3600 * 1000;
 const EXPLODE_GAP = 3.5;      // größter zusätzlicher Abstand zwischen zwei Etagen in m
 
 const ROOF_TYPES = [
-  { value: 'flat',  label: 'Flachdach' },
-  { value: 'gable', label: 'Satteldach' },
-  { value: 'hip',   label: 'Walmdach' },
-  { value: 'mono',  label: 'Pultdach' }
+  { value: 'flat',  get label() { return T('Flachdach'); } },
+  { value: 'gable', get label() { return T('Satteldach'); } },
+  { value: 'hip',   get label() { return T('Walmdach'); } },
+  { value: 'mono',  get label() { return T('Pultdach'); } }
 ];
 
 // alias: frühere Schreibweisen, damit ältere Konfigurationen ihre Farbe behalten
@@ -45,34 +279,34 @@ const ROOM_TYPES = [
 ];
 
 const TEMP_SCALE = [
-  { max: 15,       color: 0x2f6bff, label: 'bis 15 °C' },
-  { max: 18,       color: 0x28c0e8, label: '15 bis 18 °C' },
-  { max: 22,       color: 0x2ecc71, label: '18 bis 22 °C' },
-  { max: 25,       color: 0xf1c40f, label: '22 bis 25 °C' },
-  { max: Infinity, color: 0xe8582c, label: 'über 25 °C' }
+  { max: 15,       color: 0x2f6bff, get label() { return T('bis 15 °C'); } },
+  { max: 18,       color: 0x28c0e8, get label() { return T('15 bis 18 °C'); } },
+  { max: 22,       color: 0x2ecc71, get label() { return T('18 bis 22 °C'); } },
+  { max: 25,       color: 0xf1c40f, get label() { return T('22 bis 25 °C'); } },
+  { max: Infinity, color: 0xe8582c, get label() { return T('über 25 °C'); } }
 ];
 
 const HUM_SCALE = [
-  { max: 30,       color: 0xe8a33d, label: 'bis 30 %, trocken' },
-  { max: 40,       color: 0x9ccc65, label: '30 bis 40 %' },
-  { max: 60,       color: 0x2ecc71, label: '40 bis 60 %, gut' },
-  { max: 70,       color: 0xf1c40f, label: '60 bis 70 %' },
-  { max: Infinity, color: 0x3a7bd5, label: 'über 70 %, feucht' }
+  { max: 30,       color: 0xe8a33d, get label() { return T('bis 30 %, trocken'); } },
+  { max: 40,       color: 0x9ccc65, get label() { return T('30 bis 40 %'); } },
+  { max: 60,       color: 0x2ecc71, get label() { return T('40 bis 60 %, gut'); } },
+  { max: 70,       color: 0xf1c40f, get label() { return T('60 bis 70 %'); } },
+  { max: Infinity, color: 0x3a7bd5, get label() { return T('über 70 %, feucht'); } }
 ];
 
 const FLUCT_SCALE = [
-  { max: 1,        color: 0x2ecc71, label: 'bis 1 K, stabil' },
-  { max: 2,        color: 0x9ccc65, label: '1 bis 2 K' },
-  { max: 3,        color: 0xf1c40f, label: '2 bis 3 K' },
-  { max: 4,        color: 0xe8a33d, label: '3 bis 4 K' },
-  { max: Infinity, color: 0xe8582c, label: 'über 4 K, unruhig' }
+  { max: 1,        color: 0x2ecc71, get label() { return T('bis 1 K, stabil'); } },
+  { max: 2,        color: 0x9ccc65, get label() { return T('1 bis 2 K'); } },
+  { max: 3,        color: 0xf1c40f, get label() { return T('2 bis 3 K'); } },
+  { max: 4,        color: 0xe8a33d, get label() { return T('3 bis 4 K'); } },
+  { max: Infinity, color: 0xe8582c, get label() { return T('über 4 K, unruhig'); } }
 ];
 
 const MODES = [
-  { value: 'temp',  label: 'Temp' },
-  { value: 'hum',   label: 'Feuchte' },
-  { value: 'both',  label: 'Beides' },
-  { value: 'fluct', label: 'Schwankung' }
+  { value: 'temp',  get label() { return T('Temp'); } },
+  { value: 'hum',   get label() { return T('Feuchte'); } },
+  { value: 'both',  get label() { return T('Beides'); } },
+  { value: 'fluct', get label() { return T('Schwankung'); } }
 ];
 
 const SENSOR_DOMAINS = {
@@ -90,16 +324,16 @@ const CONTACT_CLASSES = ['window', 'door', 'garage_door', 'opening'];
 const POWER_FACTORS = { mW: 0.001, W: 1, kW: 1000, MW: 1e6, GW: 1e9, TW: 1e12 };
 const FLOW_MIN_W = 5;          // darunter gilt ein Fluss als ruhend
 const SIDES = [
-  { value: 'top',    label: 'Oben' },
-  { value: 'right',  label: 'Rechts' },
-  { value: 'bottom', label: 'Unten' },
-  { value: 'left',   label: 'Links' }
+  { value: 'top',    get label() { return T('Oben'); } },
+  { value: 'right',  get label() { return T('Rechts'); } },
+  { value: 'bottom', get label() { return T('Unten'); } },
+  { value: 'left',   get label() { return T('Links'); } }
 ];
 // label im Infofeld, tag auf dem kleinen Schild im Bild
 const ENERGY_ITEMS = [
-  { key: 'pv', field: 'pv_entity',       label: 'PV',         tag: 'PV',      color: 0xffc400 },
-  { key: 'hp', field: 'heatpump_entity', label: 'Wärmepumpe', tag: 'WP',      color: 0x4fc3f7 },
-  { key: 'wb', field: 'wallbox_entity',  label: 'Wallbox',    tag: 'Wallbox', color: 0x7ed957 }
+  { key: 'pv', field: 'pv_entity',       get label() { return T('PV'); },         get tag() { return T('PV'); },      color: 0xffc400 },
+  { key: 'hp', field: 'heatpump_entity', get label() { return T('Wärmepumpe'); }, get tag() { return T('WP'); },      color: 0x4fc3f7 },
+  { key: 'wb', field: 'wallbox_entity',  get label() { return T('Wallbox'); },    get tag() { return T('Wallbox'); }, color: 0x7ed957 }
 ];
 const TAG_PX = 22;             // Höhe der Energieschilder in Bildpunkten
 // Himmelsrichtung, in die eine Seite des Grundrisses zeigt, wenn oben Norden ist
@@ -114,11 +348,11 @@ const COMPASS8 = ['Nord', 'Nordost', 'Ost', 'Südost', 'Süd', 'Südwest', 'West
 
 // Darstellungen der Karte, im Menü umschaltbar
 const STYLES = [
-  { value: 'dollhouse', label: 'Puppenhaus' },
-  { value: 'thermal',   label: 'Wärmebild' },
-  { value: 'hologram',  label: 'Hologramm' },
-  { value: 'columns',   label: 'Säulen' },
-  { value: 'classic',   label: 'Klassisch' }
+  { value: 'dollhouse', get label() { return T('Puppenhaus'); } },
+  { value: 'thermal',   get label() { return T('Wärmebild'); } },
+  { value: 'hologram',  get label() { return T('Hologramm'); } },
+  { value: 'columns',   get label() { return T('Säulen'); } },
+  { value: 'classic',   get label() { return T('Klassisch'); } }
 ];
 const TAG_STYLES = ['hologram', 'columns'];        // Werte stehen auf Schildern über dem Raum
 const SHADOW_STYLES = ['dollhouse', 'columns'];    // mit Schatten nach Sonnenstand
@@ -237,10 +471,11 @@ function fluctColorHex(v) {
   return scaleColor(FLUCT_SCALE, v);
 }
 
+// Erkennt die Bezeichnung in jeder Sprache, egal in welcher sie eingetragen wurde
 function findRoomType(type) {
   const t = String(type || '').trim().toLowerCase();
   if (!t) return null;
-  return ROOM_TYPES.find((r) => r.value === t || r.label.toLowerCase() === t ||
+  return ROOM_TYPES.find((r) => r.value === t || [r.label, ...(TEXTS[r.label] || [])].some((x) => x.toLowerCase() === t) ||
     (r.alias || []).some((a) => a.toLowerCase() === t)) || null;
 }
 
@@ -251,9 +486,9 @@ function roomTypeColor(type) {
 
 function roomTypeLabel(type) {
   const t = findRoomType(type);
-  if (t) return t.label;
+  if (t) return T(t.label);
   const own = String(type || '').trim();
-  return own !== '' ? own : 'Wohnraum';
+  return own !== '' ? own : T('Wohnraum');
 }
 
 // Offene Bauteile wie der Carport haben keine geschlossenen Wände
@@ -272,7 +507,7 @@ function roomColor(room) {
 
 function displayName(room, index) {
   const nm = String((room && room.name) || '').trim();
-  return nm !== '' ? nm : 'Raum ' + (index + 1);
+  return nm !== '' ? nm : T('Raum {n}', { n: index + 1 });
 }
 
 function domainOf(id) {
@@ -387,7 +622,7 @@ function makeCompassTexture(THREE) {
 // Zahlen im Format der Sprach- und Zahleneinstellung des Benutzers
 function resolveLocale(hass) {
   const loc = hass && hass.locale;
-  const lang = (loc && loc.language) || (hass && hass.language) || 'de';
+  const lang = (loc && loc.language) || (hass && hass.language) || uiLang();
   switch (loc && loc.number_format) {
     case 'comma_decimal': return 'en-US';
     case 'decimal_comma': return 'de';
@@ -471,7 +706,7 @@ const DEFAULT_CONFIG = () => ({
   fluctuation: { hours: 24 },
   history: { hours: 0 },
   floors: [
-    { name: 'Erdgeschoss', height: 2.6, floorplan: '', rooms: [] }
+    { name: T('Erdgeschoss'), height: 2.6, floorplan: '', rooms: [] }
   ]
 });
 
@@ -491,13 +726,13 @@ function contactIsOpen(st) {
 
 function contactText(open, states) {
   if (!open.length) return '';
-  if (open.length > 1) return open.length + ' offen';
+  if (open.length > 1) return T('{n} offen', { n: open.length });
   const st = states && states[open[0]];
   const dc = String((st && st.attributes && st.attributes.device_class) || '');
-  if (dc === 'window') return 'Fenster offen';
-  if (dc === 'door') return 'Tür offen';
-  if (dc === 'garage_door') return 'Tor offen';
-  return 'offen';
+  if (dc === 'window') return T('Fenster offen');
+  if (dc === 'door') return T('Tür offen');
+  if (dc === 'garage_door') return T('Tor offen');
+  return T('offen');
 }
 
 // Leistung in Watt. Ohne Einheit wird Watt angenommen.
@@ -532,7 +767,7 @@ function skyAt(el) {
 }
 
 function compassName(az) {
-  return COMPASS8[Math.round((((az % 360) + 360) % 360) / 45) % 8];
+  return T(COMPASS8[Math.round((((az % 360) + 360) % 360) / 45) % 8]);
 }
 
 // Seiten im Grundriss, zu denen die Dachflächen einer Dachform abfallen.
@@ -894,7 +1129,7 @@ function normalizeCardConfig(config) {
   const floors = (Array.isArray(c.floors) && c.floors.length ? c.floors : DEFAULT_CONFIG().floors)
     .map((f) => f || {})
     .map((f) => ({
-      name: typeof f.name === 'string' && f.name.trim() !== '' ? f.name : 'Etage',
+      name: typeof f.name === 'string' && f.name.trim() !== '' ? f.name : T('Etage'),
       height: clampNum(f.height, 1.5, 6, 2.6),
       floorplan: typeof f.floorplan === 'string' ? f.floorplan.trim() : '',
       rooms: (Array.isArray(f.rooms) ? f.rooms : []).filter((r) => r && typeof r === 'object').map((r) => ({
@@ -1198,7 +1433,7 @@ function loadThreeModule() {
         }
       }
       window.__house3dThreeLoading = null;
-      throw lastErr || new Error('unbekannter Fehler');
+      throw lastErr || new Error(T('unbekannter Fehler'));
     })();
   }
   return window.__house3dThreeLoading;
@@ -1400,6 +1635,16 @@ class House3DCard extends HTMLElement {
   set hass(hass) {
     const first = !this._hass;
     this._hass = hass;
+    uiHass = hass;
+    // Andere Sprache in Home Assistant gewählt: Oberfläche neu aufbauen
+    if (this._built && this._builtLang !== uiLang()) {
+      this._built = false;
+      if (this.isConnected) {
+        this.unobserve();
+        this.teardown3D();
+        this.connectedCallback();
+      }
+    }
     if (first) this.loadPrefs();
     if (!this._built) return;
     if (this._ready3D && this.pvPanels.length && this.southern() !== this._pvSouth) {
@@ -1520,6 +1765,7 @@ class House3DCard extends HTMLElement {
   /* ---------- Aufbau der Oberfläche ---------- */
 
   buildDom() {
+    this._builtLang = uiLang();
     this.innerHTML = `
       <style>${CARD_CSS}</style>
       <ha-card>
@@ -1527,41 +1773,41 @@ class House3DCard extends HTMLElement {
         <div class="h3d-root">
           <div class="h3d-stage" id="stage">
             <div class="h3d-canvas" id="canvas-container"></div>
-            <div class="h3d-status" id="status">3D wird geladen</div>
+            <div class="h3d-status" id="status">${T('3D wird geladen')}</div>
             <div class="h3d-hint" id="hint"></div>
             <div class="h3d-tl">
-              <button type="button" class="h3d-btn" id="menu-toggle" title="Menü öffnen" aria-expanded="false">&#9776; Menü</button>
+              <button type="button" class="h3d-btn" id="menu-toggle" title="${T('Menü öffnen')}" aria-expanded="false">${T('&#9776; Menü')}</button>
             </div>
             <div class="h3d-tr">
-              <button type="button" class="h3d-btn" id="rot-left" title="Nach links drehen">&#8630;</button>
-              <button type="button" class="h3d-btn" id="rot-right" title="Nach rechts drehen">&#8631;</button>
+              <button type="button" class="h3d-btn" id="rot-left" title="${T('Nach links drehen')}">&#8630;</button>
+              <button type="button" class="h3d-btn" id="rot-right" title="${T('Nach rechts drehen')}">&#8631;</button>
               <button type="button" class="h3d-btn" id="pan-mode" aria-pressed="false"
-                title="Ziehen verschiebt das Haus statt es zu drehen. Alternativ: rechte Maustaste, Umschalt und Ziehen oder zwei Finger">&#10021; Verschieben</button>
-              <button type="button" class="h3d-btn" id="explode-btn" aria-pressed="false" title="Etagen auseinander- oder zusammenfahren">&#8661; Etagen</button>
-              <button type="button" class="h3d-btn" id="auto-rot" aria-pressed="false" title="Dauerdrehung">Auto</button>
-              <button type="button" class="h3d-btn" id="reset-cam" title="Haus mittig ausrichten">Zentrieren</button>
+                title="${T('Ziehen verschiebt das Haus statt es zu drehen. Alternativ: rechte Maustaste, Umschalt und Ziehen oder zwei Finger')}">${T('&#10021; Verschieben')}</button>
+              <button type="button" class="h3d-btn" id="explode-btn" aria-pressed="false" title="${T('Etagen auseinander- oder zusammenfahren')}">${T('&#8661; Etagen')}</button>
+              <button type="button" class="h3d-btn" id="auto-rot" aria-pressed="false" title="${T('Dauerdrehung')}">${T('Auto')}</button>
+              <button type="button" class="h3d-btn" id="reset-cam" title="${T('Haus mittig ausrichten')}">${T('Zentrieren')}</button>
             </div>
-            <aside class="h3d-drawer" id="drawer" aria-label="Menü">
-              <div class="h3d-dhead"><span>Menü</span>
-                <button type="button" class="h3d-btn" id="menu-close" title="Menü schließen">&#10005;</button>
+            <aside class="h3d-drawer" id="drawer" aria-label="${T('Menü')}">
+              <div class="h3d-dhead"><span>${T('Menü')}</span>
+                <button type="button" class="h3d-btn" id="menu-close" title="${T('Menü schließen')}">&#10005;</button>
               </div>
-              <div class="h3d-sec"><div class="h3d-h">Darstellung</div><div class="h3d-modes" id="style-buttons"></div></div>
-              <div class="h3d-sec"><div class="h3d-h">Ansicht</div><div class="h3d-col" id="floor-toggles"></div></div>
-              <div class="h3d-sec"><div class="h3d-h">Anzeige</div>
+              <div class="h3d-sec"><div class="h3d-h">${T('Darstellung')}</div><div class="h3d-modes" id="style-buttons"></div></div>
+              <div class="h3d-sec"><div class="h3d-h">${T('Ansicht')}</div><div class="h3d-col" id="floor-toggles"></div></div>
+              <div class="h3d-sec"><div class="h3d-h">${T('Anzeige')}</div>
                 <div class="h3d-modes" id="mode-buttons"></div>
                 <div class="h3d-legend" id="legend"></div>
               </div>
-              <div class="h3d-sec"><div class="h3d-h">Räume</div><div class="h3d-col" id="rooms-list"></div></div>
+              <div class="h3d-sec"><div class="h3d-h">${T('Räume')}</div><div class="h3d-col" id="rooms-list"></div></div>
             </aside>
             <div class="h3d-bottom">
               <div class="h3d-hist" id="history-bar">
                 <span class="h3d-hist-msg" id="hist-msg"></span>
-                <button type="button" class="h3d-btn" id="hist-play" title="Abspielen">&#9654;</button>
-                <input type="range" id="hist-slider" min="0" max="0" value="0" aria-label="Zeitpunkt">
-                <span class="h3d-time" id="hist-time">jetzt</span>
-                <button type="button" class="h3d-btn" id="hist-now">Jetzt</button>
+                <button type="button" class="h3d-btn" id="hist-play" title="${T('Abspielen')}">&#9654;</button>
+                <input type="range" id="hist-slider" min="0" max="0" value="0" aria-label="${T('Zeitpunkt')}">
+                <span class="h3d-time" id="hist-time">${T('jetzt')}</span>
+                <button type="button" class="h3d-btn" id="hist-now">${T('Jetzt')}</button>
               </div>
-              <label class="h3d-op"><span>Transparenz</span><input type="range" id="opacity" min="5" max="100" value="40"></label>
+              <label class="h3d-op"><span>${T('Transparenz')}</span><input type="range" id="opacity" min="5" max="100" value="40"></label>
             </div>
           </div>
           <div class="h3d-info" id="info-panel"></div>
@@ -1639,7 +1885,7 @@ class House3DCard extends HTMLElement {
       })
       .catch((e) => {
         if (this._prefsLoading === key) this._prefsLoading = null;
-        console.warn('3D Energy House: gespeicherte Einstellungen nicht lesbar', e);
+        console.warn('3D Energy House by Lutarym: gespeicherte Einstellungen nicht lesbar', e);
       });
   }
 
@@ -1715,7 +1961,7 @@ class House3DCard extends HTMLElement {
       this._prefsTimer = null;
       Promise.resolve()
         .then(() => h.callWS({ type: 'frontend/set_user_data', key: key, value: p }))
-        .catch((e) => console.warn('3D Energy House: Einstellungen nicht gespeichert', e));
+        .catch((e) => console.warn('3D Energy House by Lutarym: Einstellungen nicht gespeichert', e));
     }, 500);
   }
 
@@ -1758,32 +2004,32 @@ class House3DCard extends HTMLElement {
         this.applyVisibility();
       }));
     });
-    box.appendChild(this.makeToggle('Dach', !this.roofHidden, (on) => {
+    box.appendChild(this.makeToggle(T('Dach'), !this.roofHidden, (on) => {
       this.roofHidden = !on;
       this.applyVisibility();
     }));
-    box.appendChild(this.makeToggle('Beschriftung', this.labelsVisible, (on) => {
+    box.appendChild(this.makeToggle(T('Beschriftung'), this.labelsVisible, (on) => {
       this.labelsVisible = on;
       this.applyVisibility();
     }));
     if (this.config.outdoor.temp_entity) {
-      box.appendChild(this.makeToggle('Außentemperatur', this.outdoorVisible, (on) => {
+      box.appendChild(this.makeToggle(T('Außentemperatur'), this.outdoorVisible, (on) => {
         this.outdoorVisible = on;
         this.applyVisibility();
       }));
     }
     if (ENERGY_ITEMS.some((it) => this.config.energy[it.field])) {
-      box.appendChild(this.makeToggle('Energiefluss', this.energyVisible, (on) => {
+      box.appendChild(this.makeToggle(T('Energiefluss'), this.energyVisible, (on) => {
         this.energyVisible = on;
         this.applyVisibility();
         if (this._autoFit) this.fitView(false);
       }));
     }
-    box.appendChild(this.makeToggle('Garten', this.gardenVisible, (on) => {
+    box.appendChild(this.makeToggle(T('Garten'), this.gardenVisible, (on) => {
       this.gardenVisible = on;
       this.applyVisibility();
     }));
-    box.appendChild(this.makeToggle('Sonne, Mond und Nordpfeil', this.sunVisible, (on) => {
+    box.appendChild(this.makeToggle(T('Sonne, Mond und Nordpfeil'), this.sunVisible, (on) => {
       this.sunVisible = on;
       this.applyVisibility();
       if (this._autoFit) this.fitView(false);
@@ -1791,7 +2037,7 @@ class House3DCard extends HTMLElement {
     if (this.config.floors.length > 1) {
       const wrap = document.createElement('label');
       wrap.className = 'h3d-range';
-      wrap.innerHTML = '<span>Etagen auseinander</span>';
+      wrap.innerHTML = '<span>' + T('Etagen auseinander') + '</span>';
       const range = document.createElement('input');
       range.type = 'range';
       range.id = 'explode';
@@ -1881,19 +2127,19 @@ class House3DCard extends HTMLElement {
       this.querySelector('#legend').innerHTML =
         '<div class="h3d-grad" style="background:linear-gradient(90deg,' + grad + ')"></div>' +
         '<div class="h3d-gradl"><span>' + r[0] + '</span><span>' + r[1] + '</span></div>' +
-        '<div class="h3d-li-note">Wie eine Wärmebildkamera: dunkel bedeutet niedrig, hell bedeutet hoch. Schraffiert: kein Wert.</div>';
+        '<div class="h3d-li-note">' + T('Wie eine Wärmebildkamera: dunkel bedeutet niedrig, hell bedeutet hoch. Schraffiert: kein Wert.') + '</div>';
       return;
     }
     const scale = m === 'hum' ? HUM_SCALE : (m === 'fluct' ? FLUCT_SCALE : TEMP_SCALE);
     const item = (color, text) =>
       '<div class="h3d-li"><span class="h3d-sw" style="background:' + toCss(color) + '"></span>' + esc(text) + '</div>';
-    let html = scale.map((s) => item(s.color, s.label)).join('') + item(NO_VALUE, 'kein Wert');
+    let html = scale.map((s) => item(s.color, s.label)).join('') + item(NO_VALUE, T('kein Wert'));
     if (m === 'both') {
-      html += '<div class="h3d-li-note">Farbe nach Temperatur, Beschriftung mit beiden Werten</div>';
+      html += '<div class="h3d-li-note">' + T('Farbe nach Temperatur, Beschriftung mit beiden Werten') + '</div>';
     }
     if (m === 'fluct') {
-      html += '<div class="h3d-li-note">Spanne zwischen niedrigster und höchster Temperatur der letzten ' +
-        this.config.fluctuation.hours + ' Stunden</div>';
+      html += '<div class="h3d-li-note">' + T('Spanne zwischen niedrigster und höchster Temperatur der letzten {n} Stunden',
+        { n: this.config.fluctuation.hours }) + '</div>';
     }
     this.querySelector('#legend').innerHTML = html;
   }
@@ -2039,7 +2285,7 @@ class House3DCard extends HTMLElement {
       // Werte stehen auf den Schildern über dem Raum
     } else if (m === 'fluct') {
       const fl = this.flucts[key];
-      if (fl) out.push('Spanne ' + f.kelvin(fl.range) + ' K');
+      if (fl) out.push(T('Spanne {n} K', { n: f.kelvin(fl.range) }));
     } else {
       if (m !== 'hum' && hasValue(this.temps[key])) out.push(f.temp(this.temps[key]) + ' °C');
       if ((m === 'hum' || m === 'both') && hasValue(this.hums[key])) out.push(f.hum(this.hums[key]) + ' %');
@@ -2131,13 +2377,13 @@ class House3DCard extends HTMLElement {
 
     if (cfg.outdoor.temp_entity) {
       const v = this.outdoorTemp;
-      parts.push('<div class="h3d-box h3d-out"><div><div class="t">Außentemperatur</div></div>' +
+      parts.push('<div class="h3d-box h3d-out"><div><div class="t">' + T('Außentemperatur') + '</div></div>' +
         '<div class="v" style="color:' + toCss(tempColorHex(v)) + '">' + f.temp(v) + ' °C</div></div>');
     }
 
     const enItems = ENERGY_ITEMS.filter((it) => cfg.energy[it.field]);
     if (enItems.length) {
-      parts.push('<div class="h3d-box h3d-rows" id="energy-box"><div class="h3d-h">Energie</div>' + enItems.map((it) => {
+      parts.push('<div class="h3d-box h3d-rows" id="energy-box"><div class="h3d-h">' + T('Energie') + '</div>' + enItems.map((it) => {
         const w = this.energy[it.key];
         const active = hasValue(w) && w > FLOW_MIN_W;
         return '<div class="h3d-row"><span>' + esc(it.label) + '</span><span' +
@@ -2146,8 +2392,8 @@ class House3DCard extends HTMLElement {
     }
 
     if (!this.isLive() && this.histBuckets[this.histIndex] !== undefined) {
-      parts.push('<div class="h3d-note">Rückblick ' + esc(f.time(this.histBuckets[this.histIndex])) +
-        ' Uhr, Stundenmittel</div>');
+      parts.push('<div class="h3d-note">' +
+        T('Rückblick {t} Uhr, Stundenmittel', { t: esc(f.time(this.histBuckets[this.histIndex])) }) + '</div>');
     }
 
     const sel = this.selected;
@@ -2155,7 +2401,7 @@ class House3DCard extends HTMLElement {
     const room = floor && floor.rooms[sel.ri];
 
     if (!room) {
-      parts.push('<div class="h3d-muted">Raum im Modell antippen<br>oder im Menü wählen</div>');
+      parts.push('<div class="h3d-muted">' + T('Raum im Modell antippen') + '<br>' + T('oder im Menü wählen') + '</div>');
     } else {
       const key = this.tempKey(sel.fi, sel.ri);
       const t = this.temps[key];
@@ -2172,33 +2418,33 @@ class House3DCard extends HTMLElement {
           const fn = states[id] && states[id].attributes && states[id].attributes.friendly_name;
           return esc(fn || id);
         });
-        parts.push('<div class="h3d-box h3d-open"><div class="t">Offen</div>' + names.map((x) => '<div>' + x + '</div>').join('') + '</div>');
+        parts.push('<div class="h3d-box h3d-open"><div class="t">' + T('Offen') + '</div>' + names.map((x) => '<div>' + x + '</div>').join('') + '</div>');
       }
 
       const fluctBlock = () => {
         if (!cfg.fluctuation.hours || !room.temp_entity) return '';
         const c = fl ? fluctColorHex(fl.range) : null;
-        const sub = fl ? 'von ' + f.temp(fl.min) + ' bis ' + f.temp(fl.max) + ' °C' : 'keine Statistik vorhanden';
-        return big('Schwankung ' + cfg.fluctuation.hours + ' h', fl ? f.kelvin(fl.range) : '--', ' K',
+        const sub = fl ? T('von {a} bis {b} °C', { a: f.temp(fl.min), b: f.temp(fl.max) }) : T('keine Statistik vorhanden');
+        return big(T('Schwankung {n} h', { n: cfg.fluctuation.hours }), fl ? f.kelvin(fl.range) : '--', ' K',
           c === null ? NO_VALUE : c, sub);
       };
 
       if (m === 'fluct') parts.push(fluctBlock());
-      if (this.showTemp()) parts.push(big('Temperatur', f.temp(t), ' °C', tempColorHex(t)));
+      if (this.showTemp()) parts.push(big(T('Temperatur'), f.temp(t), ' °C', tempColorHex(t)));
       if (this.showHum()) {
         const c = humColorHex(h);
-        parts.push(big('Luftfeuchtigkeit', f.hum(h), ' %', c === null ? NO_VALUE : c));
+        parts.push(big(T('Luftfeuchtigkeit'), f.hum(h), ' %', c === null ? NO_VALUE : c));
       }
       if (m !== 'fluct' && m !== 'hum') parts.push(fluctBlock());
 
       parts.push('<div class="h3d-box h3d-rows">' +
-        '<div class="h3d-row"><span>Fläche</span><span>' + f.num(room.w * room.d, 1) + ' m²</span></div>' +
-        '<div class="h3d-row"><span>Breite</span><span>' + f.dim(room.w) + ' m</span></div>' +
-        '<div class="h3d-row"><span>Tiefe</span><span>' + f.dim(room.d) + ' m</span></div>' +
-        '<div class="h3d-row"><span>Höhe</span><span>' + f.dim(floor.height) + ' m</span></div></div>');
+        '<div class="h3d-row"><span>' + T('Fläche') + '</span><span>' + f.num(room.w * room.d, 1) + ' m²</span></div>' +
+        '<div class="h3d-row"><span>' + T('Breite') + '</span><span>' + f.dim(room.w) + ' m</span></div>' +
+        '<div class="h3d-row"><span>' + T('Tiefe') + '</span><span>' + f.dim(room.d) + ' m</span></div>' +
+        '<div class="h3d-row"><span>' + T('Höhe') + '</span><span>' + f.dim(floor.height) + ' m</span></div></div>');
 
-      parts.push('<div class="h3d-ents"><span>' + esc(room.temp_entity || 'kein Temperatur-Sensor') + '</span>' +
-        '<span>' + esc(room.hum_entity || 'kein Feuchte-Sensor') + '</span></div>');
+      parts.push('<div class="h3d-ents"><span>' + esc(room.temp_entity || T('kein Temperatur-Sensor')) + '</span>' +
+        '<span>' + esc(room.hum_entity || T('kein Feuchte-Sensor')) + '</span></div>');
     }
 
     const html = parts.join('');
@@ -2270,7 +2516,7 @@ class House3DCard extends HTMLElement {
       return;
     }
     if (this.histBuckets.length > 1) this.histMessage('');
-    else if (!this.stat) this.histMessage('Rückblick wird geladen');
+    else if (!this.stat) this.histMessage(T('Rückblick wird geladen'));
   }
 
   async loadStats() {
@@ -2292,18 +2538,18 @@ class House3DCard extends HTMLElement {
     if (!ids.length) {
       this.stat = null;
       this.histBuckets = [];
-      if (histH) this.histMessage('Rückblick: kein Raum hat einen Sensor hinterlegt.');
+      if (histH) this.histMessage(T('Rückblick: kein Raum hat einen Sensor hinterlegt.'));
       return;
     }
 
     if (!this._hass || typeof this._hass.callWS !== 'function') {
       // Ohne Verbindung warten, bis Home Assistant hass übergibt
       this._statsPending = true;
-      if (histH) this.histMessage('Rückblick wird geladen');
+      if (histH) this.histMessage(T('Rückblick wird geladen'));
       return;
     }
 
-    if (histH && this.histBuckets.length < 2) this.histMessage('Rückblick wird geladen');
+    if (histH && this.histBuckets.length < 2) this.histMessage(T('Rückblick wird geladen'));
 
     // Mehrere Abrufe können sich überholen. Nur der jüngste zählt.
     const token = ++this._statToken;
@@ -2325,7 +2571,7 @@ class House3DCard extends HTMLElement {
       console.warn('house-3d-card: Statistik nicht abrufbar:', e);
       this.stat = null;
       this.histBuckets = [];
-      if (histH) this.histMessage('Rückblick: Abruf fehlgeschlagen (' + (e && e.message ? e.message : 'unbekannter Fehler') + ').');
+      if (histH) this.histMessage(T('Rückblick: Abruf fehlgeschlagen ({e}).', { e: e && e.message ? e.message : T('unbekannter Fehler') }));
       this.flucts = {};
       this.refreshView();
       return;
@@ -2379,12 +2625,12 @@ class House3DCard extends HTMLElement {
     if (histH) {
       if (!withData.length) {
         this.histBuckets = [];
-        this.histMessage('Rückblick: keine Langzeitstatistik vorhanden. Der Sensor braucht state_class measurement und darf im Recorder nicht ausgeschlossen sein.');
+        this.histMessage(T('Rückblick: keine Langzeitstatistik vorhanden. Der Sensor braucht state_class measurement und darf im Recorder nicht ausgeschlossen sein.'));
       } else {
         this.histOffset = Math.max(0, n - 1 - histH);
         this.histBuckets = buckets.slice(this.histOffset);
         if (this.histBuckets.length < 2) {
-          this.histMessage('Rückblick: zu wenig Daten für den gewählten Zeitraum.');
+          this.histMessage(T('Rückblick: zu wenig Daten für den gewählten Zeitraum.'));
         } else {
           this.histMessage('');
           const slider = this.querySelector('#hist-slider');
@@ -2474,7 +2720,7 @@ class House3DCard extends HTMLElement {
     this.updateSun(this.histBuckets[i] + HOUR / 2, true);
 
     const timeEl = this.querySelector('#hist-time');
-    if (timeEl) timeEl.textContent = this.fmt().time(this.histBuckets[i]) + ' Uhr';
+    if (timeEl) timeEl.textContent = T('{t} Uhr', { t: this.fmt().time(this.histBuckets[i]) });
     const nowBtn = this.querySelector('#hist-now');
     if (nowBtn) nowBtn.classList.add('active');
     const slider = this.querySelector('#hist-slider');
@@ -2489,7 +2735,7 @@ class House3DCard extends HTMLElement {
     const slider = this.querySelector('#hist-slider');
     if (slider) slider.value = slider.max;
     const timeEl = this.querySelector('#hist-time');
-    if (timeEl) timeEl.textContent = 'jetzt';
+    if (timeEl) timeEl.textContent = T('jetzt');
     const nowBtn = this.querySelector('#hist-now');
     if (nowBtn) nowBtn.classList.remove('active');
     this._valueSig = null;
@@ -2546,9 +2792,9 @@ class House3DCard extends HTMLElement {
 
   loadThree() {
     if (!this._threeLoad) {
-      this._threeLoad = loadThreeModule().then((T) => {
-        this.THREE = T;
-        return T;
+      this._threeLoad = loadThreeModule().then((three) => {
+        this.THREE = three;
+        return three;
       });
       this._threeLoad.catch(() => { this._threeLoad = null; });
     }
@@ -2557,11 +2803,11 @@ class House3DCard extends HTMLElement {
         try {
           this.initThree();
         } catch (e) {
-          this.showStatus('3D-Aufbau fehlgeschlagen: ' + (e && e.message ? e.message : e), true);
+          this.showStatus(T('3D-Aufbau fehlgeschlagen: {e}', { e: e && e.message ? e.message : e }), true);
         }
       }
     }, (e) => {
-      this.showStatus('Three.js konnte nicht geladen werden: ' + (e && e.message ? e.message : e), true);
+      this.showStatus(T('Three.js konnte nicht geladen werden: {e}', { e: e && e.message ? e.message : e }), true);
     });
   }
 
@@ -2648,7 +2894,7 @@ class House3DCard extends HTMLElement {
     this._ready3D = false;
     this._viewW = 0;
     this._viewH = 0;
-    this.showStatus('3D wird geladen');
+    this.showStatus(T('3D wird geladen'));
   }
 
   disposeObject(obj) {
@@ -2836,7 +3082,7 @@ class House3DCard extends HTMLElement {
 
     // Außentemperatur als Tafel vor dem Haus
     if (cfg.outdoor.temp_entity) {
-      const made = makeBadgeTexture(THREE, 'Außen', '--', NO_VALUE);
+      const made = makeBadgeTexture(THREE, T('Außen'), '--', NO_VALUE);
       const pw = clamp((hb.maxX - hb.minX) * 0.3, 2.4, 6);
       const ph = pw / made.aspect;
       const plate = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), new THREE.MeshBasicMaterial({
@@ -3017,7 +3263,7 @@ class House3DCard extends HTMLElement {
     const color = hasValue(v) ? tempColorHex(v) : NO_VALUE;
     const key = text + '|' + color;
     if (plate.userData.text === key) return;
-    const made = makeBadgeTexture(this.THREE, 'Außen', text, color);
+    const made = makeBadgeTexture(this.THREE, T('Außen'), text, color);
     if (plate.material.map) plate.material.map.dispose();
     plate.material.map = made.texture;
     plate.material.needsUpdate = true;
@@ -4923,7 +5169,7 @@ class House3DCard extends HTMLElement {
       const now = Date.now();
       if (now - (this._hintShownAt || 0) > 8000) {
         this._hintShownAt = now;
-        this.showHint('Zum Zoomen erst ins Bild klicken oder Strg und Mausrad verwenden');
+        this.showHint(T('Zum Zoomen erst ins Bild klicken oder Strg und Mausrad verwenden'));
       }
       return;
     }
@@ -5053,7 +5299,7 @@ function editorOrientation(o) {
 
 function typeFieldValue(type) {
   const t = findRoomType(type);
-  return t ? t.label : String(type || '');
+  return t ? T(t.label) : String(type || '');
 }
 
 class House3DCardEditor extends HTMLElement {
@@ -5133,6 +5379,7 @@ class House3DCardEditor extends HTMLElement {
   set hass(hass) {
     const first = !this._hass;
     this._hass = hass;
+    uiHass = hass;
     // Home Assistant setzt hass bei jeder Zustandsänderung neu, oft mehrmals
     // pro Sekunde. Würde hier neu gerendert, klappte jedes geöffnete Auswahlfeld
     // sofort wieder zu und Textfelder verlören den Fokus.
@@ -5198,145 +5445,141 @@ class House3DCardEditor extends HTMLElement {
       <div style="display:flex;flex-direction:column;gap:18px;padding:8px 0;">
 
         <div style="display:flex;align-items:center;gap:8px;font-size:11px;color:var(--secondary-text-color);">
-          <span style="background:#2f6bff;color:#fff;border-radius:4px;padding:2px 7px;font-weight:600;">3D Energy House ${VERSION}</span>
-          <span>Steht hier eine ältere Nummer, lädt der Browser noch die alte Datei.</span>
+          <span style="background:#2f6bff;color:#fff;border-radius:4px;padding:2px 7px;font-weight:600;">3D Energy House by Lutarym ${VERSION}</span>
+          <span>${T('Steht hier eine ältere Nummer, lädt der Browser noch die alte Datei.')}</span>
         </div>
 
-        <div>${fieldHtml('f-title', 'Titel (optional)', 'text')}</div>
+        <div>${fieldHtml('f-title', T('Titel (optional)'), 'text')}</div>
 
         <div style="display:flex;gap:12px;">
-          <div style="flex:1;">${fieldHtml('f-width', 'Hausbreite in m', 'number', 'step="0.1" min="3" max="40"')}</div>
-          <div style="flex:1;">${fieldHtml('f-depth', 'Haustiefe in m', 'number', 'step="0.1" min="3" max="40"')}</div>
+          <div style="flex:1;">${fieldHtml('f-width', T('Hausbreite in m'), 'number', 'step="0.1" min="3" max="40"')}</div>
+          <div style="flex:1;">${fieldHtml('f-depth', T('Haustiefe in m'), 'number', 'step="0.1" min="3" max="40"')}</div>
         </div>
 
         <div>
-          <div style="font-size:12px;color:var(--secondary-text-color);margin-bottom:6px;">Darstellung beim Öffnen</div>
+          <div style="font-size:12px;color:var(--secondary-text-color);margin-bottom:6px;">${T('Darstellung beim Öffnen')}</div>
           <div id="style-buttons-ed" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:12px;"></div>
-          <div style="font-size:12px;color:var(--secondary-text-color);margin-bottom:6px;">Anzeige beim Öffnen</div>
+          <div style="font-size:12px;color:var(--secondary-text-color);margin-bottom:6px;">${T('Anzeige beim Öffnen')}</div>
           <div id="display-buttons" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
-            <button type="button" class="disp-btn" data-mode="temp" style="${btn}">Temperatur</button>
-            <button type="button" class="disp-btn" data-mode="hum" style="${btn}">Feuchte</button>
-            <button type="button" class="disp-btn" data-mode="both" style="${btn}">Beides</button>
-            <button type="button" class="disp-btn" data-mode="fluct" style="${btn}">Schwankung</button>
+            <button type="button" class="disp-btn" data-mode="temp" style="${btn}">${T('Temperatur')}</button>
+            <button type="button" class="disp-btn" data-mode="hum" style="${btn}">${T('Feuchte')}</button>
+            <button type="button" class="disp-btn" data-mode="both" style="${btn}">${T('Beides')}</button>
+            <button type="button" class="disp-btn" data-mode="fluct" style="${btn}">${T('Schwankung')}</button>
           </div>
         </div>
 
         <div style="${SECTION_CSS}">
-          <div style="font-weight:600;">Außentemperatur</div>
+          <div style="font-weight:600;">${T('Außentemperatur')}</div>
           <div id="outdoor-field"></div>
-          <div style="${HINT_CSS}">Sensor oder Wetter-Entität. Erscheint rechts im Infofeld und als Tafel vor dem Haus.</div>
+          <div style="${HINT_CSS}">${T('Sensor oder Wetter-Entität. Erscheint rechts im Infofeld und als Tafel vor dem Haus.')}</div>
         </div>
 
         <div style="${SECTION_CSS}">
-          <div style="font-weight:600;">Energiefluss</div>
+          <div style="font-weight:600;">${T('Energiefluss')}</div>
           <div id="pv-field"></div>
-          <div>${fieldHtml('f-pv-peak', 'Spitzenleistung der PV-Anlage in kWp', 'number', 'step="0.1" min="0.1" max="10000"')}</div>
-          <div style="${HINT_CSS}margin-top:-6px;">Bestimmt, wie hell die Module leuchten.</div>
+          <div>${fieldHtml('f-pv-peak', T('Spitzenleistung der PV-Anlage in kWp'), 'number', 'step="0.1" min="0.1" max="10000"')}</div>
+          <div style="${HINT_CSS}margin-top:-6px;">${T('Bestimmt, wie hell die Module leuchten.')}</div>
           <div>
-            <div style="font-size:12px;color:var(--secondary-text-color);margin-bottom:6px;">Dachflächen mit PV-Modulen</div>
+            <div style="font-size:12px;color:var(--secondary-text-color);margin-bottom:6px;">${T('Dachflächen mit PV-Modulen')}</div>
             <div id="pv-faces" style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;"></div>
             <div id="pv-faces-hint" style="${HINT_CSS}margin-top:6px;"></div>
           </div>
           <div id="hp-field"></div>
           <div>
-            <div style="font-size:12px;color:var(--secondary-text-color);margin-bottom:6px;">Wärmepumpe steht im Grundriss</div>
+            <div style="font-size:12px;color:var(--secondary-text-color);margin-bottom:6px;">${T('Wärmepumpe steht im Grundriss')}</div>
             <div id="hp-sides" style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;"></div>
           </div>
           <div id="wb-field"></div>
           <div>
-            <div style="font-size:12px;color:var(--secondary-text-color);margin-bottom:6px;">Wallbox steht im Grundriss</div>
+            <div style="font-size:12px;color:var(--secondary-text-color);margin-bottom:6px;">${T('Wallbox steht im Grundriss')}</div>
             <div id="wb-sides" style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;"></div>
           </div>
           <div style="${HINT_CSS}">
-            Leistungssensoren in W oder kW. Oben, rechts, unten und links beziehen sich auf den Grundriss unten.
-            Auto stellt die Wallbox in den Carport oder die Garage, ohne beides rechts neben das Haus.
+            ${T('Leistungssensoren in W oder kW. Oben, rechts, unten und links beziehen sich auf den Grundriss unten.\n            Auto stellt die Wallbox in den Carport oder die Garage, ohne beides rechts neben das Haus.')}
           </div>
         </div>
 
         <div style="${SECTION_CSS}">
-          <div style="font-weight:600;">Schwankung und Rückblick</div>
-          <div>${fieldHtml('f-fluct', 'Schwankung: Zeitraum in Stunden, 0 schaltet aus', 'number', 'step="1" min="0" max="8760"')}</div>
-          <div style="${HINT_CSS}">Zeigt je Raum die Spanne zwischen niedrigster und höchster Temperatur im Zeitraum.</div>
-          <div>${fieldHtml('f-hist', 'Rückblick: Zeitraum in Stunden, 0 schaltet aus', 'number', 'step="1" min="0" max="26280"')}</div>
+          <div style="font-weight:600;">${T('Schwankung und Rückblick')}</div>
+          <div>${fieldHtml('f-fluct', T('Schwankung: Zeitraum in Stunden, 0 schaltet aus'), 'number', 'step="1" min="0" max="8760"')}</div>
+          <div style="${HINT_CSS}">${T('Zeigt je Raum die Spanne zwischen niedrigster und höchster Temperatur im Zeitraum.')}</div>
+          <div>${fieldHtml('f-hist', T('Rückblick: Zeitraum in Stunden, 0 schaltet aus'), 'number', 'step="1" min="0" max="26280"')}</div>
           <div style="${HINT_CSS}">
-            Blendet in der Karte einen Schieberegler mit Abspielen-Knopf ein.
-            Grundlage für beides sind die Stundenwerte der Langzeitstatistik.
-            24 entspricht einem Tag, 168 einer Woche, 8760 einem Jahr.
+            ${T('Blendet in der Karte einen Schieberegler mit Abspielen-Knopf ein.\n            Grundlage für beides sind die Stundenwerte der Langzeitstatistik.\n            24 entspricht einem Tag, 168 einer Woche, 8760 einem Jahr.')}
           </div>
         </div>
 
         <div style="${SECTION_CSS}">
-          <div style="font-weight:600;">Dach</div>
+          <div style="font-weight:600;">${T('Dach')}</div>
           <div>
-            <div style="font-size:12px;color:var(--secondary-text-color);margin-bottom:6px;">Dachform</div>
+            <div style="font-size:12px;color:var(--secondary-text-color);margin-bottom:6px;">${T('Dachform')}</div>
             <div id="roof-types" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
           </div>
           <div style="display:flex;gap:12px;">
-            <div style="flex:1;">${fieldHtml('f-roof-h', 'Dachhöhe in m', 'number', 'step="0.1" min="0.2" max="10"')}</div>
-            <div style="flex:1;">${fieldHtml('f-roof-oh', 'Überstand in m', 'number', 'step="0.1" min="0" max="2"')}</div>
+            <div style="flex:1;">${fieldHtml('f-roof-h', T('Dachhöhe in m'), 'number', 'step="0.1" min="0.2" max="10"')}</div>
+            <div style="flex:1;">${fieldHtml('f-roof-oh', T('Überstand in m'), 'number', 'step="0.1" min="0" max="2"')}</div>
           </div>
           <div id="ridge-row">
-            <div style="font-size:12px;color:var(--secondary-text-color);margin-bottom:6px;">Firstrichtung</div>
+            <div style="font-size:12px;color:var(--secondary-text-color);margin-bottom:6px;">${T('Firstrichtung')}</div>
             <div style="display:flex;gap:6px;">
-              <button class="axis-btn" type="button" data-axis="x" style="flex:1;${btn}">längs (X)</button>
-              <button class="axis-btn" type="button" data-axis="z" style="flex:1;${btn}">quer (Z)</button>
+              <button class="axis-btn" type="button" data-axis="x" style="flex:1;${btn}">${T('längs (X)')}</button>
+              <button class="axis-btn" type="button" data-axis="z" style="flex:1;${btn}">${T('quer (Z)')}</button>
             </div>
           </div>
         </div>
 
         <div style="${SECTION_CSS}">
-          <div style="font-weight:600;">Grundriss, Räume und Norden</div>
+          <div style="font-weight:600;">${T('Grundriss, Räume und Norden')}</div>
           <div id="ws" class="h3e-ws">
             <div class="h3e-bar">
               <div id="floor-tabs" class="h3e-tabs"></div>
-              <button id="floor-add" type="button" class="h3e-b">+ Etage</button>
-              <button id="full-btn" type="button" class="h3e-b" style="margin-left:auto;">Vollbild</button>
+              <button id="floor-add" type="button" class="h3e-b">${T('+ Etage')}</button>
+              <button id="full-btn" type="button" class="h3e-b" style="margin-left:auto;">${T('Vollbild')}</button>
             </div>
             <div class="h3e-bar">
-              <button id="room-add" type="button" class="h3e-b">+ Raum</button>
-              <button id="annex-add" type="button" class="h3e-b">+ Anbau</button>
-              <button id="undo-btn" type="button" class="h3e-b" title="Rückgängig, Strg+Z">&#8630; Rückgängig</button>
-              <button id="redo-btn" type="button" class="h3e-b" title="Wiederholen, Strg+Y">&#8631; Wiederholen</button>
-              <button id="magnet-btn" type="button" class="h3e-b" title="Kanten rasten an Nachbarräumen und am Hausrand ein">Magnet</button>
+              <button id="room-add" type="button" class="h3e-b">${T('+ Raum')}</button>
+              <button id="annex-add" type="button" class="h3e-b">${T('+ Anbau')}</button>
+              <button id="undo-btn" type="button" class="h3e-b" title="${T('Rückgängig, Strg+Z')}">${T('&#8630; Rückgängig')}</button>
+              <button id="redo-btn" type="button" class="h3e-b" title="${T('Wiederholen, Strg+Y')}">${T('&#8631; Wiederholen')}</button>
+              <button id="magnet-btn" type="button" class="h3e-b" title="${T('Kanten rasten an Nachbarräumen und am Hausrand ein')}">${T('Magnet')}</button>
             </div>
             <div class="h3e-main">
               <div class="h3e-plan">
-                <div class="h3e-cwrap"><canvas id="plan-canvas" tabindex="0" aria-label="Grundriss"></canvas></div>
+                <div class="h3e-cwrap"><canvas id="plan-canvas" tabindex="0" aria-label="${T('Grundriss')}"></canvas></div>
                 <div class="h3e-hint">
-                  Raum ziehen verschiebt ihn, die Anfasser an Kanten und Ecken ändern die Größe, in freier Fläche aufziehen legt einen neuen Raum an.
-                  Pfeiltasten verschieben um 10 cm, mit Umschalt um 1 m. Entf löscht, Strg+Z macht rückgängig, Strg+Y wiederholt.
+                  ${T('Raum ziehen verschiebt ihn, die Anfasser an Kanten und Ecken ändern die Größe, in freier Fläche aufziehen legt einen neuen Raum an.\n                  Pfeiltasten verschieben um 10 cm, mit Umschalt um 1 m. Entf löscht, Strg+Z macht rückgängig, Strg+Y wiederholt.')}
                 </div>
               </div>
               <div class="h3e-side">
                 <div class="h3e-box">
-                  <div class="h3e-head">Norden</div>
-                  <div>${fieldHtml('f-north', 'Nordpfeil in Grad, im Uhrzeigersinn ab oben', 'number', 'step="1" min="0" max="359" placeholder="nicht festgelegt"')}</div>
-                  <div class="h3e-hint">Den Pfeil oben rechts im Plan in Richtung Norden ziehen. Ohne Angabe gibt es keinen Nordpfeil und keinen Mond, das Licht fällt dann von schräg vorn.</div>
+                  <div class="h3e-head">${T('Norden')}</div>
+                  <div>${fieldHtml('f-north', T('Nordpfeil in Grad, im Uhrzeigersinn ab oben'), 'number', 'step="1" min="0" max="359" placeholder="' + T('nicht festgelegt') + '"')}</div>
+                  <div class="h3e-hint">${T('Den Pfeil oben rechts im Plan in Richtung Norden ziehen. Ohne Angabe gibt es keinen Nordpfeil und keinen Mond, das Licht fällt dann von schräg vorn.')}</div>
                 </div>
                 <div class="h3e-box">
-                  <div class="h3e-head">Etage</div>
+                  <div class="h3e-head">${T('Etage')}</div>
                   <div style="display:flex;gap:10px;">
-                    <div style="flex:2;">${fieldHtml('f-floor-name', 'Bezeichnung', 'text')}</div>
-                    <div style="flex:1;">${fieldHtml('f-floor-h', 'Höhe in m', 'number', 'step="0.1" min="1.5" max="6"')}</div>
+                    <div style="flex:2;">${fieldHtml('f-floor-name', T('Bezeichnung'), 'text')}</div>
+                    <div style="flex:1;">${fieldHtml('f-floor-h', T('Höhe in m'), 'number', 'step="0.1" min="1.5" max="6"')}</div>
                   </div>
-                  <div>${fieldHtml('f-plan', 'Grundriss-Bild, z.B. /local/grundriss_eg.png', 'text')}</div>
-                  <div class="h3e-hint">Bild nach /config/www/ legen und hier als /local/dateiname.png eintragen.</div>
+                  <div>${fieldHtml('f-plan', T('Grundriss-Bild, z.B. /local/grundriss_eg.png'), 'text')}</div>
+                  <div class="h3e-hint">${T('Bild nach /config/www/ legen und hier als /local/dateiname.png eintragen.')}</div>
                   <div id="copy-row" class="h3e-row">
-                    <label for="copy-src" class="h3e-lab">Räume übernehmen von</label>
+                    <label for="copy-src" class="h3e-lab">${T('Räume übernehmen von')}</label>
                     <select id="copy-src" class="h3e-sel"></select>
-                    <button id="copy-btn" type="button" class="h3e-b">Übernehmen</button>
+                    <button id="copy-btn" type="button" class="h3e-b">${T('Übernehmen')}</button>
                   </div>
                   <div id="copy-ask" class="h3e-row" style="display:none;">
-                    <span class="h3e-lab">Diese Etage hat schon Räume.</span>
-                    <button id="copy-replace" type="button" class="h3e-b">Ersetzen</button>
-                    <button id="copy-append" type="button" class="h3e-b">Ergänzen</button>
-                    <button id="copy-cancel" type="button" class="h3e-b">Abbrechen</button>
+                    <span class="h3e-lab">${T('Diese Etage hat schon Räume.')}</span>
+                    <button id="copy-replace" type="button" class="h3e-b">${T('Ersetzen')}</button>
+                    <button id="copy-append" type="button" class="h3e-b">${T('Ergänzen')}</button>
+                    <button id="copy-cancel" type="button" class="h3e-b">${T('Abbrechen')}</button>
                   </div>
-                  <div id="copy-hint" class="h3e-hint">Übernimmt Lage, Größe und Typ der Räume, ohne Namen, Farbe und Sensoren.</div>
-                  <button id="floor-del" type="button" class="h3e-b h3e-danger">Etage entfernen</button>
+                  <div id="copy-hint" class="h3e-hint">${T('Übernimmt Lage, Größe und Typ der Räume, ohne Namen, Farbe und Sensoren.')}</div>
+                  <button id="floor-del" type="button" class="h3e-b h3e-danger">${T('Etage entfernen')}</button>
                 </div>
                 <div class="h3e-box">
-                  <div class="h3e-head">Räume dieser Etage</div>
+                  <div class="h3e-head">${T('Räume dieser Etage')}</div>
                   <div id="room-list" style="display:flex;flex-direction:column;gap:4px;"></div>
                 </div>
                 <div id="room-editor" class="h3e-box"></div>
@@ -5383,25 +5626,25 @@ class House3DCardEditor extends HTMLElement {
     numField('#f-hist',    0,   26280, 0,   (v) => { this._config.history.hours = Math.round(v); });
     numField('#f-fluct',   0,   8760,  24,  (v) => { this._config.fluctuation.hours = Math.round(v); });
     this._outdoorEl = this._sensorField(
-      this.querySelector('#outdoor-field'), 'Außentemperatur-Sensor (optional)', 'out',
+      this.querySelector('#outdoor-field'), T('Außentemperatur-Sensor (optional)'), 'out',
       () => this._config.outdoor.temp_entity,
       (v) => { this._config.outdoor.temp_entity = v; },
       'f-outdoor'
     );
 
     this._energyEls = {
-      pv_entity: this._sensorField(this.querySelector('#pv-field'), 'PV-Leistung (optional)', 'power',
+      pv_entity: this._sensorField(this.querySelector('#pv-field'), T('PV-Leistung (optional)'), 'power',
         () => this._config.energy.pv_entity, (v) => { this._config.energy.pv_entity = v; }, 'f-pv', 'sensor.pv_leistung'),
-      heatpump_entity: this._sensorField(this.querySelector('#hp-field'), 'Leistung der Wärmepumpe (optional)', 'power',
+      heatpump_entity: this._sensorField(this.querySelector('#hp-field'), T('Leistung der Wärmepumpe (optional)'), 'power',
         () => this._config.energy.heatpump_entity, (v) => { this._config.energy.heatpump_entity = v; }, 'f-hp', 'sensor.waermepumpe_leistung'),
-      wallbox_entity: this._sensorField(this.querySelector('#wb-field'), 'Leistung der Wallbox (optional)', 'power',
+      wallbox_entity: this._sensorField(this.querySelector('#wb-field'), T('Leistung der Wallbox (optional)'), 'power',
         () => this._config.energy.wallbox_entity, (v) => { this._config.energy.wallbox_entity = v; }, 'f-wb', 'sensor.wallbox_leistung')
     };
     numField('#f-pv-peak', 0.1, 10000, 10, (v) => { this._config.energy.pv_peak = v; });
 
     const sideButtons = (boxId, cls, withAuto, set) => {
       const box = this.querySelector(boxId);
-      (withAuto ? [{ value: 'auto', label: 'Auto' }] : []).concat(SIDES).forEach((o) => {
+      (withAuto ? [{ value: 'auto', label: T('Auto') }] : []).concat(SIDES).forEach((o) => {
         const b = document.createElement('button');
         b.type = 'button';
         b.className = cls;
@@ -5480,7 +5723,7 @@ class House3DCardEditor extends HTMLElement {
 
     q('#floor-add').addEventListener('click', () => {
       if (this._config.floors.length >= 5) return;
-      this._config.floors.push({ name: 'Etage ' + (this._config.floors.length + 1), height: 2.5, floorplan: '', rooms: [] });
+      this._config.floors.push({ name: T('Etage {n}', { n: this._config.floors.length + 1 }), height: 2.5, floorplan: '', rooms: [] });
       this._activeFloor = this._config.floors.length - 1;
       this._selRoom = null;
       this._refresh();
@@ -5598,11 +5841,11 @@ class House3DCardEditor extends HTMLElement {
     const hint = this.querySelector('#pv-faces-hint');
     if (!hint) return;
     if (cfg.roof.type === 'flat') {
-      hint.textContent = 'Beim Flachdach werden die Module leicht zur gewählten Seite geneigt, bei mehreren Seiten nebeneinander. Ohne Auswahl liegen sie flach.';
+      hint.textContent = T('Beim Flachdach werden die Module leicht zur gewählten Seite geneigt, bei mehreren Seiten nebeneinander. Ohne Auswahl liegen sie flach.');
     } else if (cfg.roof.type === 'mono') {
-      hint.textContent = 'Das Pultdach hat nur eine Fläche.';
+      hint.textContent = T('Das Pultdach hat nur eine Fläche.');
     } else {
-      hint.textContent = 'Mehrere Flächen sind möglich, etwa Ost und West. Ohne Auswahl die Fläche, die am meisten nach Süden zeigt, ohne festgelegten Norden die untere. Die Himmelsrichtungen folgen aus dem Nordpfeil im Grundriss.';
+      hint.textContent = T('Mehrere Flächen sind möglich, etwa Ost und West. Ohne Auswahl die Fläche, die am meisten nach Süden zeigt, ohne festgelegten Norden die untere. Die Himmelsrichtungen folgen aus dem Nordpfeil im Grundriss.');
     }
   }
 
@@ -5644,7 +5887,7 @@ class House3DCardEditor extends HTMLElement {
     const wrap = document.createElement('div');
     const lab = document.createElement('label');
     lab.style.cssText = LABEL_CSS;
-    lab.textContent = 'Fenster- und Türkontakte (optional)';
+    lab.textContent = T('Fenster- und Türkontakte (optional)');
     wrap.appendChild(lab);
 
     if (window.customElements && window.customElements.get('ha-selector')) {
@@ -5689,7 +5932,7 @@ class House3DCardEditor extends HTMLElement {
         const del = document.createElement('button');
         del.type = 'button';
         del.className = 'contact-del';
-        del.textContent = 'entfernen';
+        del.textContent = T('entfernen');
         del.style.cssText = btnCss + 'color:var(--error-color,#c0392b);flex-shrink:0;';
         del.addEventListener('click', () => {
           room.contacts.splice(i, 1);
@@ -5705,7 +5948,7 @@ class House3DCardEditor extends HTMLElement {
       const add = document.createElement('button');
       add.type = 'button';
       add.className = 'contact-add';
-      add.textContent = '+ Kontakt';
+      add.textContent = T('+ Kontakt');
       add.style.cssText = btnCss + 'align-self:flex-start;';
       add.addEventListener('click', () => {
         room.contacts.push('');
@@ -5855,7 +6098,7 @@ class House3DCardEditor extends HTMLElement {
     box.innerHTML = '';
 
     if (!f.rooms.length) {
-      box.innerHTML = '<div class="h3e-hint">Noch keine Räume. Im Plan aufziehen oder mit „+ Raum“ anlegen.</div>';
+      box.innerHTML = '<div class="h3e-hint">' + T('Noch keine Räume. Im Plan aufziehen oder mit „+ Raum“ anlegen.') + '</div>';
       return;
     }
 
@@ -5877,7 +6120,7 @@ class House3DCardEditor extends HTMLElement {
       const nm = (r.name || '').trim();
       label.innerHTML = (nm !== ''
         ? '<span>' + esc(nm) + '</span>'
-        : '<span style="opacity:.55;font-style:italic;">ohne Namen</span>') +
+        : '<span style="opacity:.55;font-style:italic;">' + T('ohne Namen') + '</span>') +
         '<span style="opacity:.55;font-size:11px;"> &middot; ' + esc(roomTypeLabel(r.type)) + ' &middot; ' +
         fm.dim(r.w) + ' × ' + fm.dim(r.d) + ' m</span>';
       label.addEventListener('click', () => {
@@ -5890,8 +6133,8 @@ class House3DCardEditor extends HTMLElement {
 
       const del = document.createElement('button');
       del.type = 'button';
-      del.title = 'Raum löschen';
-      del.textContent = 'löschen';
+      del.title = T('Raum löschen');
+      del.textContent = T('löschen');
       del.style.cssText = 'background:transparent;border:1px solid var(--divider-color);border-radius:5px;color:var(--error-color,#c0392b);cursor:pointer;font-size:11px;padding:4px 8px;flex-shrink:0;font-family:inherit;';
       del.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -5909,7 +6152,7 @@ class House3DCardEditor extends HTMLElement {
     tabs.innerHTML = '';
     this._config.floors.forEach((f, i) => {
       const b = document.createElement('button');
-      b.textContent = f.name || ('Etage ' + (i + 1));
+      b.textContent = f.name || T('Etage {n}', { n: i + 1 });
       b.type = 'button';
       b.className = 'h3e-b floor-tab' + (i === this._activeFloor ? ' on' : '');
       b.addEventListener('click', () => {
@@ -6106,9 +6349,9 @@ class House3DCardEditor extends HTMLElement {
     ctx.textBaseline = 'middle';
     ctx.font = '11px sans-serif';
     ctx.fillStyle = '#7c8595';
-    ctx.fillText('Gestrichelt: Hauptbaukörper, außerhalb Anbauten', 8, v.cy - 8);
+    ctx.fillText(T('Gestrichelt: Hauptbaukörper, außerhalb Anbauten'), 8, v.cy - 8);
     ctx.fillStyle = set ? '#7c8595' : '#f1c40f';
-    ctx.fillText(set ? 'Nordpfeil rechts: ziehen zum Ändern' : 'Norden festlegen: Pfeil rechts nach Norden ziehen', 8, v.cy + 9);
+    ctx.fillText(set ? T('Nordpfeil rechts: ziehen zum Ändern') : T('Norden festlegen: Pfeil rechts nach Norden ziehen'), 8, v.cy + 9);
 
     const floor = this._config.floors[this._activeFloor];
     floor.rooms.forEach((r, i) => {
@@ -6143,7 +6386,7 @@ class House3DCardEditor extends HTMLElement {
       } else {
         ctx.fillStyle = 'rgba(255,255,255,0.45)';
         ctx.font = 'italic ' + (v.full ? 12 : 10) + 'px sans-serif';
-        ctx.fillText('ohne Namen', cx, showSize ? cy - 7 : cy);
+        ctx.fillText(T('ohne Namen'), cx, showSize ? cy - 7 : cy);
       }
       if (showSize) {
         ctx.fillStyle = 'rgba(255,255,255,0.6)';
@@ -6687,7 +6930,7 @@ class House3DCardEditor extends HTMLElement {
     const f = this.querySelector('#full-btn');
     if (f) {
       f.classList.toggle('on', !!this._full);
-      f.textContent = this._full ? 'Vollbild beenden' : 'Vollbild';
+      f.textContent = this._full ? T('Vollbild beenden') : T('Vollbild');
     }
   }
 
@@ -6760,7 +7003,7 @@ class House3DCardEditor extends HTMLElement {
     others.forEach((i) => {
       const o = document.createElement('option');
       o.value = String(i);
-      o.textContent = floors[i].name || ('Etage ' + (i + 1));
+      o.textContent = floors[i].name || T('Etage {n}', { n: i + 1 });
       sel.appendChild(o);
     });
     if (others.some((i) => String(i) === keep)) sel.value = keep;
@@ -6791,8 +7034,8 @@ class House3DCardEditor extends HTMLElement {
     const floor = this._config.floors[this._activeFloor];
 
     if (this._selRoom === null || !floor.rooms[this._selRoom]) {
-      box.innerHTML = '<div class="h3e-head">Ausgewählter Raum</div>' +
-        '<div class="h3e-hint">Kein Raum ausgewählt. Im Plan auf einen Raum klicken oder einen neuen aufziehen.</div>';
+      box.innerHTML = '<div class="h3e-head">' + T('Ausgewählter Raum') + '</div>' +
+        '<div class="h3e-hint">' + T('Kein Raum ausgewählt. Im Plan auf einen Raum klicken oder einen neuen aufziehen.') + '</div>';
       this._editorKey = null;
       return;
     }
@@ -6807,10 +7050,10 @@ class House3DCardEditor extends HTMLElement {
     this._editorKey = key;
 
     const room = floor.rooms[this._selRoom];
-    box.innerHTML = '<div class="h3e-head">Ausgewählter Raum</div>';
+    box.innerHTML = '<div class="h3e-head">' + T('Ausgewählter Raum') + '</div>';
     const commit = () => this._commit();
 
-    const nameWrap = makeField('Raumname (optional)', 'text');
+    const nameWrap = makeField(T('Raumname (optional)'), 'text');
     const nameF = nameWrap.input;
     nameF.id = 'room-name-field';
     nameF.value = room.name || '';
@@ -6824,11 +7067,11 @@ class House3DCardEditor extends HTMLElement {
     box.appendChild(nameWrap);
 
     // Raumtyp frei eingebbar, die bekannten Typen dienen als Vorschlag
-    const typeWrap = makeField('Raumtyp (frei wählbar)', 'text');
+    const typeWrap = makeField(T('Raumtyp (frei wählbar)'), 'text');
     const typeF = typeWrap.input;
     typeF.id = 'room-type-field';
     typeF.setAttribute('list', 'house3d-roomtypes');
-    typeF.setAttribute('placeholder', 'z.B. Hobbyraum');
+    typeF.setAttribute('placeholder', T('z.B. Hobbyraum'));
     typeF.value = typeFieldValue(room.type);
     typeF.addEventListener('input', (e) => {
       room.type = e.target.value;
@@ -6843,7 +7086,7 @@ class House3DCardEditor extends HTMLElement {
       dl.id = 'house3d-roomtypes';
       ROOM_TYPES.forEach((rt) => {
         const o = document.createElement('option');
-        o.value = rt.label;
+        o.value = T(rt.label);
         dl.appendChild(o);
       });
       this.appendChild(dl);
@@ -6853,7 +7096,7 @@ class House3DCardEditor extends HTMLElement {
     // Eigene Farbe, greift wenn kein Sensor hinterlegt ist
     const colorRow = document.createElement('div');
     colorRow.style.cssText = 'display:flex;align-items:flex-end;gap:10px;';
-    const colorWrap = makeField('Farbe ohne Sensor', 'color');
+    const colorWrap = makeField(T('Farbe ohne Sensor'), 'color');
     const colorF = colorWrap.input;
     colorF.id = 'room-color-field';
     colorF.style.cssText = INPUT_CSS + 'padding:4px;height:42px;cursor:pointer;';
@@ -6869,7 +7112,7 @@ class House3DCardEditor extends HTMLElement {
     colorRow.appendChild(colorWrap);
     const resetColor = document.createElement('button');
     resetColor.type = 'button';
-    resetColor.textContent = 'Farbe des Typs';
+    resetColor.textContent = T('Farbe des Typs');
     resetColor.className = 'h3e-b';
     resetColor.style.cssText = 'padding:10px;white-space:nowrap;';
     resetColor.addEventListener('click', () => {
@@ -6883,19 +7126,19 @@ class House3DCardEditor extends HTMLElement {
     colorRow.appendChild(resetColor);
     box.appendChild(colorRow);
 
-    this._sensorField(box, 'Temperatur-Sensor (optional)', 'temp',
+    this._sensorField(box, T('Temperatur-Sensor (optional)'), 'temp',
       () => room.temp_entity, (v) => { room.temp_entity = v; }, 'room-entity-field');
-    this._sensorField(box, 'Feuchte-Sensor (optional)', 'hum',
+    this._sensorField(box, T('Feuchte-Sensor (optional)'), 'hum',
       () => room.hum_entity, (v) => { room.hum_entity = v; }, 'room-hum-field');
     this._contactsField(box, room);
 
     const grid = document.createElement('div');
     grid.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:10px;';
     const fields = [
-      { key: 'x', label: 'Position X in m', min: -60 },
-      { key: 'z', label: 'Position Z in m', min: -60 },
-      { key: 'w', label: 'Breite in m',      min: 0.5 },
-      { key: 'd', label: 'Tiefe in m',       min: 0.5 }
+      { key: 'x', label: T('Position X in m'), min: -60 },
+      { key: 'z', label: T('Position Z in m'), min: -60 },
+      { key: 'w', label: T('Breite in m'),      min: 0.5 },
+      { key: 'd', label: T('Tiefe in m'),       min: 0.5 }
     ];
     fields.forEach((f) => {
       const wrap = makeField(f.label, 'number');
@@ -6930,13 +7173,13 @@ class House3DCardEditor extends HTMLElement {
     dup.type = 'button';
     dup.id = 'room-dup';
     dup.className = 'h3e-b';
-    dup.textContent = 'Raum duplizieren';
+    dup.textContent = T('Raum duplizieren');
     dup.addEventListener('click', () => this._duplicateRoom(this._selRoom));
     const del = document.createElement('button');
     del.type = 'button';
     del.id = 'room-del';
     del.className = 'h3e-b h3e-danger';
-    del.textContent = 'Raum löschen';
+    del.textContent = T('Raum löschen');
     del.addEventListener('click', () => this._deleteRoom(this._selRoom));
     actions.appendChild(dup);
     actions.appendChild(del);
@@ -6977,7 +7220,7 @@ class House3DCardEditor extends HTMLElement {
 (function register() {
   const existing = window.customElements.get(CARD_TAG);
   if (existing) {
-    console.warn('3D Energy House ' + VERSION + ' wurde nicht geladen, weil bereits Version ' +
+    console.warn('3D Energy House by Lutarym ' + VERSION + ' wurde nicht geladen, weil bereits Version ' +
       (existing.VERSION || 'unbekannt') + ' aktiv ist. Bitte die doppelte Einbindung entfernen.');
     return;
   }
@@ -6988,8 +7231,8 @@ class House3DCardEditor extends HTMLElement {
   if (!window.customCards.some((c) => c.type === CARD_TAG)) {
     window.customCards.push({
       type: CARD_TAG,
-      name: '3D Energy House',
-      description: 'Drehbares 3D-Haus mit Etagen, Temperatur, Luftfeuchtigkeit, Außentemperatur und Schwankung',
+      name: '3D Energy House by Lutarym',
+      get description() { return T('Drehbares 3D-Haus mit Etagen, Temperatur, Luftfeuchtigkeit, Außentemperatur und Schwankung'); },
       preview: false,
       documentationURL: 'https://github.com/Lutarym/3d-Energy-House'
     });

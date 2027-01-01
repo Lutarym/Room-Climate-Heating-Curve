@@ -1,0 +1,93 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "室内環境と暖房曲線",
+        "description": "統合を設定します。その後、室内環境カード(カードメニューの「設定」)で家、部屋、ヒートポンプを設定してください。"
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "すでに設定されています。"
+    }
+  },
+  "entity": {
+    "sensor": {
+      "status": {
+        "name": "状態",
+        "state": {
+          "setup": "未設定",
+          "collecting": "データ収集中",
+          "ready": "推奨値あり",
+          "test_running": "テスト中",
+          "ok": "曲線は適切"
+        }
+      },
+      "recommended_flow_cold": {
+        "name": "推奨送水温度 低外気温時(TOP29)"
+      },
+      "recommended_flow_warm": {
+        "name": "推奨送水温度 高外気温時(TOP30)"
+      },
+      "next_step_flow_cold": {
+        "name": "次のステップ 送水温度 低外気温時"
+      },
+      "next_step_flow_warm": {
+        "name": "次のステップ 送水温度 高外気温時"
+      },
+      "heating_limit_suggestion": {
+        "name": "推奨暖房停止外気温(TOP77)"
+      },
+      "critical_room": {
+        "name": "最も厳しい部屋"
+      },
+      "comfort": {
+        "name": "現在の曲線の快適度"
+      },
+      "flow_at_zero": {
+        "name": "0 °C時の送水温度"
+      },
+      "confidence": {
+        "name": "信頼度",
+        "state": {
+          "none": "なし",
+          "low": "低",
+          "medium": "中",
+          "high": "高"
+        }
+      },
+      "heat_load": {
+        "name": "暖房負荷"
+      },
+      "heat_loss_coefficient": {
+        "name": "1ケルビンあたりの熱損失"
+      },
+      "specific_heat_load": {
+        "name": "単位面積あたりの暖房負荷"
+      },
+      "room_state": {
+        "name": "状態",
+        "state": {
+          "ok": "良好",
+          "too_cold": "寒すぎる",
+          "too_warm": "暑すぎる",
+          "critical": "最も厳しい部屋",
+          "unknown": "不明"
+        }
+      },
+      "room_comfort": {
+        "name": "快適度 7日間"
+      },
+      "flow_needed": {
+        "name": "−10 °C時の必要送水温度"
+      },
+      "message": {
+        "name": "次のステップ"
+      }
+    },
+    "switch": {
+      "in_calculation": {
+        "name": "計算に含める"
+      }
+    }
+  }
+}

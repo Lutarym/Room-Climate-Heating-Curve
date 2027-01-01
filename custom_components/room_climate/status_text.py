@@ -1,4 +1,4 @@
-"""Short, human readable state of the analysis (German or English)."""
+"""Short, human readable state of the analysis in four languages."""
 
 from __future__ import annotations
 
@@ -29,6 +29,28 @@ TEXT = {
         "ok": "The current heating curve fits.",
         "starting": "Starting, first analysis is running.",
     },
+    "fr": {
+        "setup": "Configuration manquante : ouvrir la carte, menu, Réglages. Créer le plan et les pièces.",
+        "no_calc": "Aucune pièce dans le calcul : attribuer un capteur de température aux pièces et activer « Pris en compte dans le calcul ».",
+        "curve": "Courbe de chauffe illisible : choisir l'appareil HeishaMon sous Réglages, Installation.",
+        "collecting": "Collecte des données : {days} jours de chauffe valides sur {need} ({hours} heures de données).",
+        "span": "Collecte des données : la température extérieure doit varier davantage (jusqu'ici {span} K, 5 K nécessaires).",
+        "ready": "Recommandation disponible : départ {cold} °C par temps froid, {warm} °C par temps doux.",
+        "test_running": "Test en cours depuis la dernière modification de la courbe. Les pièces se stabilisent.",
+        "ok": "La courbe de chauffe actuelle convient.",
+        "starting": "Démarrage, première analyse en cours.",
+    },
+    "ja": {
+        "setup": "未設定です。カードを開き、メニューの「設定」で間取りと部屋を作成してください。",
+        "no_calc": "計算対象の部屋がありません。部屋に温度センサーを割り当て、「計算に含める」をオンにしてください。",
+        "curve": "暖房曲線を読み取れません。「設定」の「設備」でHeishaMonデバイスを選択してください。",
+        "collecting": "データ収集中: 有効な暖房日 {days}/{need}日({hours}時間分のデータ)。",
+        "span": "データ収集中: 外気温の変化がまだ不足しています(現在{span} K、必要5 K)。",
+        "ready": "推奨値あり: 送水温度は低外気温時{cold} °C、高外気温時{warm} °C。",
+        "test_running": "前回の曲線変更からテスト中です。室温が安定するのを待っています。",
+        "ok": "現在の暖房曲線は適切です。",
+        "starting": "起動中、最初の分析を実行しています。",
+    },
 }
 
 
@@ -48,7 +70,7 @@ def progress(data: dict[str, Any]) -> tuple[int, float | None]:
 
 
 def message(data: dict[str, Any] | None, language: str) -> str:
-    t = TEXT["de" if (language or "").startswith("de") else "en"]
+    t = TEXT.get((language or "").split("-")[0].lower(), TEXT["en"])
     if not data:
         return t["starting"]
     status = data.get("status")
