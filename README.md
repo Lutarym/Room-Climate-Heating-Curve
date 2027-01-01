@@ -72,3 +72,7 @@ python3 card-src/build.py   # builds custom_components/room_climate/www/room-cli
 ```
 
 `card-src/house-3d-card.js` is the unchanged 3D card, `card-src/room-climate-ext.js` the extension.
+
+## License
+
+GNU General Public License v3.0 (GPL-3.0), see LICENSE. Copyright 2026 Lutarym
