@@ -8,7 +8,7 @@
  * ================================================================== */
 
 const RC_DOMAIN = 'room_climate';
-const RC_VERSION = '0.2.1';
+const RC_VERSION = '0.2.2';
 
 const RC_USES = [
   ['living', 'Wohnzimmer'], ['kitchen', 'Küche'], ['bedroom', 'Schlafzimmer'], ['kids', 'Kinderzimmer'],

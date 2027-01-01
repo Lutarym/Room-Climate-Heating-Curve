@@ -4,7 +4,7 @@ from __future__ import annotations
 
 DOMAIN = "room_climate"
 NAME = "Room Climate & Heating Curve"
-VERSION = "0.2.1"
+VERSION = "0.2.2"
 
 STORE_VERSION = 1
 STORE_MODEL = f"{DOMAIN}.model"
@@ -12,6 +12,9 @@ STORE_HOURS = f"{DOMAIN}.hours"
 
 CARD_URL = f"/{DOMAIN}/room-climate-card.js"
 CARD_FILE = "www/room-climate-card.js"
+# Three.js next to the card, so the 3D view works without internet access
+THREE_URL = f"/{DOMAIN}/three.module.min.js"
+THREE_FILE = "www/three.module.min.js"
 
 SIGNAL_UPDATED = f"{DOMAIN}_updated"
 

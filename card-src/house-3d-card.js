@@ -5,13 +5,14 @@
  * offenen Fenstern, Sonnenstand, Energiefluss, fünf Darstellungen und Garten.
  */
 
-const VERSION = '4.6.0';
+const VERSION = '4.6.1';
 const CARD_TAG = 'house-3d-card';
 const EDITOR_TAG = 'house-3d-card-editor';
 
-// Three.js wird zur Laufzeit geladen. Ist der erste Server nicht erreichbar,
-// wird der zweite versucht.
+// Three.js wird zur Laufzeit geladen, zuerst die Datei neben dieser Karte, damit
+// die Ansicht auch ohne Internet funktioniert. Fehlt sie, folgen zwei Server.
 const THREE_URLS = [
+  new URL('three.module.min.js', import.meta.url).href,
   'https://unpkg.com/three@0.160.0/build/three.module.js',
   'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js'
 ];
