@@ -69,4 +69,4 @@ pytest
 python3 card-src/build.py   # baut custom_components/room_climate/www/room-climate-card.js
 ```
 
-`card-src/house-3d-card.js` ist die unveränderte 3D-Karte, `card-src/room-climate-ext.js` die Erweiterung. In `manifest.json` (documentation, issue_tracker) vor dem Veröffentlichen `YOUR_GITHUB_USER` durch den eigenen GitHub-Namen ersetzen.
+`card-src/house-3d-card.js` ist die unveränderte 3D-Karte, `card-src/room-climate-ext.js` die Erweiterung.

@@ -71,4 +71,4 @@ pytest
 python3 card-src/build.py   # builds custom_components/room_climate/www/room-climate-card.js
 ```
 
-`card-src/house-3d-card.js` is the unchanged 3D card, `card-src/room-climate-ext.js` the extension. Before publishing, replace `YOUR_GITHUB_USER` in `manifest.json` (documentation, issue_tracker).
+`card-src/house-3d-card.js` is the unchanged 3D card, `card-src/room-climate-ext.js` the extension.
