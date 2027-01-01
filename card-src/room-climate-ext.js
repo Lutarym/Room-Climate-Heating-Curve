@@ -1610,7 +1610,7 @@ class RoomClimateCardConfig extends HTMLElement {
   if (!window.customCards.some((c) => c.type === CARD_TAG)) {
     window.customCards.push({
       type: CARD_TAG,
-      name: 'Room Climate & Heating Curve',
+      name: 'Room Climate & Heating Curve by Lutarym',
       description: '3D house with room climate, settings and heating curve analysis (room_climate integration)',
       preview: false
     });

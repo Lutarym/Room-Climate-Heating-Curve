@@ -1,4 +1,4 @@
-# Room Climate & Heating Curve
+# Room Climate & Heating Curve by Lutarym
 
 [Deutsch](README.de.md)
 
@@ -9,8 +9,8 @@ The integration only **reads** the heating curve. It writes nothing to the heat 
 ## Installation via HACS
 
 1. HACS, Custom repositories, add this repository as **Integration**.
-2. Install "Room Climate & Heating Curve" and restart Home Assistant.
-3. Settings, Devices & services, Add integration: **Room Climate & Heating Curve**.
+2. Install "Room Climate & Heating Curve by Lutarym" and restart Home Assistant.
+3. Settings, Devices & services, Add integration: **Room Climate & Heating Curve by Lutarym**.
 4. Add the card to a dashboard:
 
 ```yaml

@@ -1,6 +1,6 @@
 {
   "domain": "room_climate",
-  "name": "Room Climate & Heating Curve",
+  "name": "Room Climate & Heating Curve by Lutarym",
   "after_dependencies": ["heishamon_lutarym"],
   "codeowners": ["@Lutarym"],
   "config_flow": true,
