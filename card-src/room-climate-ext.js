@@ -8,7 +8,7 @@
  * ================================================================== */
 
 const RC_DOMAIN = 'room_climate';
-const RC_VERSION = '0.2.3';
+const RC_VERSION = '0.3.0';
 
 // ---------- Sprachen ----------
 // Ergänzt die Texte der 3D-Karte (T, TEXTS und uiLang stammen aus house-3d-card.js).

@@ -1,10 +1,12 @@
 # Room Climate & Heating Curve by Lutarym
 
-[English](README.md)
+[English](README.md) · **Deutsch** · [Français](README.fr.md) · [日本語](README.ja.md)
 
 Integration (`room_climate`) und Karte (`custom:room-climate-card`) für Home Assistant in einem Repository. Die Integration wertet das Raumklima aller Räume aus und ermittelt daraus die Heizkurve, die eine Panasonic-Wärmepumpe (HeishaMon by Lutarym) wirklich braucht. Die Karte zeigt das Haus in 3D, bearbeitet alle Einstellungen und zeigt die Analyse.
 
 Die Integration **liest** die Heizkurve nur. Sie schreibt nichts in die Wärmepumpe. Die Empfehlung setzt du selbst um.
+
+Die Oberfläche gibt es auf Deutsch, Englisch, Französisch und Japanisch.
 
 ## Installation über HACS
 

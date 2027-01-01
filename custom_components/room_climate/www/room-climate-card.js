@@ -10,7 +10,7 @@
  * offenen Fenstern, Sonnenstand, Energiefluss, fünf Darstellungen und Garten.
  */
 
-const VERSION = '4.6.1';
+const VERSION = '4.7.0';
 const CARD_TAG = 'room-climate-card';
 const EDITOR_TAG = 'room-climate-card-plan-editor';
 
@@ -7229,7 +7229,7 @@ class House3DCardEditor extends HTMLElement {
  * ================================================================== */
 
 const RC_DOMAIN = 'room_climate';
-const RC_VERSION = '0.2.3';
+const RC_VERSION = '0.3.0';
 
 // ---------- Sprachen ----------
 // Ergänzt die Texte der 3D-Karte (T, TEXTS und uiLang stammen aus house-3d-card.js).

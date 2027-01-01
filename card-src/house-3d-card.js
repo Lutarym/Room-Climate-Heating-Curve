@@ -5,7 +5,7 @@
  * offenen Fenstern, Sonnenstand, Energiefluss, fünf Darstellungen und Garten.
  */
 
-const VERSION = '4.6.1';
+const VERSION = '4.7.0';
 const CARD_TAG = 'house-3d-card';
 const EDITOR_TAG = 'house-3d-card-editor';
 
@@ -7234,7 +7234,7 @@ class House3DCardEditor extends HTMLElement {
       name: '3D Energy House by Lutarym',
       get description() { return T('Drehbares 3D-Haus mit Etagen, Temperatur, Luftfeuchtigkeit, Außentemperatur und Schwankung'); },
       preview: false,
-      documentationURL: 'https://github.com/Lutarym/3d-Energy-House'
+      documentationURL: 'https://github.com/Lutarym/3D-Energy-House-by-Lutarym'
     });
   }
   console.info('%c 3D-ENERGY-HOUSE %c ' + VERSION + ' ',

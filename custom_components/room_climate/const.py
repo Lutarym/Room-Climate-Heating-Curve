@@ -4,7 +4,7 @@ from __future__ import annotations
 
 DOMAIN = "room_climate"
 NAME = "Room Climate & Heating Curve"
-VERSION = "0.2.3"
+VERSION = "0.3.0"
 
 STORE_VERSION = 1
 STORE_MODEL = f"{DOMAIN}.model"
